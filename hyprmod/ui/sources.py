@@ -9,6 +9,8 @@ from collections.abc import Callable
 
 import gi
 
+from hyprmod.i18n import _
+
 
 class MissingDependencyError(Exception):
     """A system dependency required by a source provider is not available."""
@@ -19,7 +21,7 @@ def _get_xkb_info():
     try:
         gi.require_version("GnomeDesktop", "4.0")
     except ValueError:
-        raise MissingDependencyError("Install gnome-desktop-4 for keyboard layout data")
+        raise MissingDependencyError(_("Install gnome-desktop-4 for keyboard layout data"))
     from gi.repository import GnomeDesktop  # type: ignore[attr-defined]
 
     return GnomeDesktop.XkbInfo()

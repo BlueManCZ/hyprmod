@@ -28,6 +28,9 @@ class TestFallbackTranslations:
     def test_gettext_fallback_returns_original(self):
         assert _("Hello world") == "Hello world"
 
+    def test_gettext_empty_string_returns_empty(self):
+        assert _("") == ""
+
     def test_noop_marker_returns_string(self):
         assert N_("Constant string") == "Constant string"
 

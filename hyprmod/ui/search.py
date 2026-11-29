@@ -5,6 +5,7 @@ from html import escape as html_escape
 from gi.repository import Adw, Gtk
 
 from hyprmod.core import schema as schema_mod
+from hyprmod.i18n import _, ngettext
 from hyprmod.ui.empty_state import EmptyState
 
 MIN_QUERY_LENGTH = 2
@@ -87,8 +88,8 @@ class SearchPage:
         """Build a widget showing search results."""
         if not results:
             return EmptyState(
-                title="No Results",
-                description="Try a different search term.",
+                title=_("No Results"),
+                description=_("Try a different search term."),
                 icon_name="edit-find-symbolic",
             )
 
@@ -98,9 +99,9 @@ class SearchPage:
         box.set_margin_start(12)
         box.set_margin_end(12)
 
-        group = Adw.PreferencesGroup(
-            title=f"{len(results)} result{'s' if len(results) != 1 else ''}",
-        )
+        count = len(results)
+        title = ngettext("{count} result", "{count} results", count).format(count=count)
+        group = Adw.PreferencesGroup(title=title)
 
         for opt in results:
             row = SearchResultRow(

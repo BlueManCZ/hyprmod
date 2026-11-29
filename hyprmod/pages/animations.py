@@ -17,6 +17,7 @@ from hyprmod.core.ownership import OwnershipSet
 from hyprmod.core.pending import ChangeKind, PendingChange
 from hyprmod.core.undo import AnimationUndoEntry
 from hyprmod.data.bezier_data import get_curve_store
+from hyprmod.i18n import N_, _
 from hyprmod.pages.section import SectionPage
 from hyprmod.ui.bezier_editor import BezierEditorDialog
 from hyprmod.ui.icons import ANIMATIONS_ICON
@@ -24,57 +25,57 @@ from hyprmod.ui.row_actions import RowActions
 from hyprmod.ui.signals import SignalBlocker
 
 ANIM_LABELS: dict[str, str] = {
-    "global": "Global",
-    "windows": "Windows",
-    "windowsIn": "Open",
-    "windowsOut": "Close",
-    "windowsMove": "Move",
-    "layers": "Layers",
-    "layersIn": "Open",
-    "layersOut": "Close",
-    "fade": "Fade",
-    "fadeIn": "Fade In",
-    "fadeOut": "Fade Out",
-    "fadeSwitch": "Switch",
-    "fadeShadow": "Shadow",
-    "fadeDim": "Dim",
-    "fadeLayers": "Layers",
-    "fadeLayersIn": "Layers In",
-    "fadeLayersOut": "Layers Out",
-    "fadePopups": "Popups",
-    "fadePopupsIn": "Popups In",
-    "fadePopupsOut": "Popups Out",
-    "fadeDpms": "DPMS",
-    "border": "Border",
-    "borderangle": "Border Angle",
-    "workspaces": "Workspaces",
-    "workspacesIn": "Switch In",
-    "workspacesOut": "Switch Out",
-    "specialWorkspace": "Special",
-    "specialWorkspaceIn": "Special In",
-    "specialWorkspaceOut": "Special Out",
-    "zoomFactor": "Zoom Factor",
-    "monitorAdded": "Monitor Added",
+    "global": N_("Global"),
+    "windows": N_("Windows"),
+    "windowsIn": N_("Open"),
+    "windowsOut": N_("Close"),
+    "windowsMove": N_("Move"),
+    "layers": N_("Layers"),
+    "layersIn": N_("Open"),
+    "layersOut": N_("Close"),
+    "fade": N_("Fade"),
+    "fadeIn": N_("Fade In"),
+    "fadeOut": N_("Fade Out"),
+    "fadeSwitch": N_("Switch"),
+    "fadeShadow": N_("Shadow"),
+    "fadeDim": N_("Dim"),
+    "fadeLayers": N_("Layers"),
+    "fadeLayersIn": N_("Layers In"),
+    "fadeLayersOut": N_("Layers Out"),
+    "fadePopups": N_("Popups"),
+    "fadePopupsIn": N_("Popups In"),
+    "fadePopupsOut": N_("Popups Out"),
+    "fadeDpms": N_("DPMS"),
+    "border": N_("Border"),
+    "borderangle": N_("Border Angle"),
+    "workspaces": N_("Workspaces"),
+    "workspacesIn": N_("Switch In"),
+    "workspacesOut": N_("Switch Out"),
+    "specialWorkspace": N_("Special"),
+    "specialWorkspaceIn": N_("Special In"),
+    "specialWorkspaceOut": N_("Special Out"),
+    "zoomFactor": N_("Zoom Factor"),
+    "monitorAdded": N_("Monitor Added"),
 }
 
 GROUP_ORDER = [
-    "Global",
-    "Windows & Layers",
-    "Fading",
-    "Workspaces",
-    "Other",
+    N_("Global"),
+    N_("Windows & Layers"),
+    N_("Fading"),
+    N_("Workspaces"),
+    N_("Other"),
 ]
 
 CAT_TO_GROUP: dict[str, str] = {
-    "global": "Global",
-    "windows": "Windows & Layers",
-    "layers": "Windows & Layers",
-    "fade": "Fading",
-    "border": "Other",
-    "borderangle": "Other",
-    "workspaces": "Workspaces",
-    "zoomFactor": "Other",
-    "monitorAdded": "Other",
+    "global": N_("Global"),
+    "windows": N_("Windows & Layers"),
+    "layers": N_("Windows & Layers"),
+    "fade": N_("Fading"),
+    "border": N_("Other"),
+    "borderangle": N_("Other"),
+    "workspaces": N_("Workspaces"),
+    "zoomFactor": N_("Other"),
+    "monitorAdded": N_("Other"),
 }
 
 
@@ -259,7 +260,7 @@ class AnimationsPage(SectionPage):
         and the set of curve names referenced."""
         lines = []
         used_curves: set[str] = set()
-        for name, _, _, _ in ANIM_FLAT:
+        for name, _state, _depth, _styles in ANIM_FLAT:
             state = self._anims.get_cached(name)
             if not state or not state.overridden:
                 continue
@@ -379,7 +380,7 @@ class AnimationsPage(SectionPage):
     def iter_pending_changes(self) -> Iterator[PendingChange]:
         if not self.is_dirty():
             return
-        for name, *_ in ANIM_FLAT:
+        for name, *_rest in ANIM_FLAT:
             if name not in ANIM_LOOKUP or not self.is_anim_dirty(name):
                 continue
             current = self._anims.get_cached(name)
@@ -387,7 +388,7 @@ class AnimationsPage(SectionPage):
             kind, subtitle = self._describe_change(name, baseline, current)
             yield PendingChange(
                 category="Animations",
-                title=ANIM_LABELS.get(name, name),
+                title=_(ANIM_LABELS.get(name, name)),
                 subtitle=subtitle,
                 kind=kind,
                 revert=lambda n=name: self.revert_anim(n),
@@ -405,26 +406,27 @@ class AnimationsPage(SectionPage):
         is_owned = self._ownership.is_owned(name)
         # Pure ownership flips
         if was_owned and not is_owned:
-            return "removed", "remove override on save"
+            return "removed", _("remove override on save")
         if not was_owned and is_owned and (baseline is None or not baseline.overridden):
-            return "added", "new override"
+            return "added", _("new override")
 
         # Field-level diff between baseline and current
         if baseline is None or current is None:
-            return "modified", "updated"
+            return "modified", _("updated")
 
         diffs: list[str] = []
         if baseline.enabled != current.enabled:
             diffs.append(
-                f"{'on' if baseline.enabled else 'off'} → {'on' if current.enabled else 'off'}"
+                f"{_('on') if baseline.enabled else _('off')} → "
+                f"{_('on') if current.enabled else _('off')}"
             )
         if abs(baseline.speed - current.speed) > 1e-6:
-            diffs.append(f"speed {baseline.speed:g} → {current.speed:g}")
+            diffs.append(f"{_('speed')} {baseline.speed:g} → {current.speed:g}")
         if (baseline.curve or "") != (current.curve or ""):
-            diffs.append(f"curve {baseline.curve or '—'} → {current.curve or '—'}")
+            diffs.append(f"{_('curve')} {baseline.curve or '—'} → {current.curve or '—'}")
         if (baseline.style or "") != (current.style or ""):
-            diffs.append(f"style {baseline.style or '—'} → {current.style or '—'}")
-        return "modified", " · ".join(diffs) if diffs else "updated"
+            diffs.append(f"{_('style')} {baseline.style or '—'} → {current.style or '—'}")
+        return "modified", " · ".join(diffs) if diffs else _("updated")
 
     # -- UI building --
 
@@ -458,10 +460,10 @@ class AnimationsPage(SectionPage):
             cat_list = groups.get(grp_name)
             if not cat_list:
                 continue
-            group = Adw.PreferencesGroup(title=GLib.markup_escape_text(grp_name))
+            group = Adw.PreferencesGroup(title=GLib.markup_escape_text(_(grp_name)))
 
-            for _, entries in cat_list:
-                has_children = any(depth > 1 for _, _, depth, _ in entries)
+            for _category, entries in cat_list:
+                has_children = any(depth > 1 for _name, _label, depth, _styles_unused in entries)
                 parent_row = None
 
                 for name, _parent, depth, _styles in entries:
@@ -486,8 +488,8 @@ class AnimationsPage(SectionPage):
         """Build the Bezier Curve Editor row as a standalone group."""
         group = Adw.PreferencesGroup()
         curves_row = Adw.ActionRow(
-            title="Bezier Curve Editor",
-            subtitle="Create and manage animation curves",
+            title=_("Bezier Curve Editor"),
+            subtitle=_("Create and manage animation curves"),
         )
         curves_row.add_prefix(Gtk.Image.new_from_icon_name("draw-arc-symbolic"))
         curves_row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
@@ -528,9 +530,9 @@ class _AnimRow:
         self._signals = SignalBlocker()
 
         if is_parent:
-            self._row = Adw.ExpanderRow(title=ANIM_LABELS.get(name, name))
+            self._row = Adw.ExpanderRow(title=_(ANIM_LABELS.get(name, name)))
         else:
-            self._row = Adw.ActionRow(title=ANIM_LABELS.get(name, name))
+            self._row = Adw.ActionRow(title=_(ANIM_LABELS.get(name, name)))
             self._row.set_activatable(True)
             self._row.connect("activated", self._on_activated)
 
@@ -545,7 +547,7 @@ class _AnimRow:
             edit_btn = Gtk.Button(icon_name="menu-symbolic")
             edit_btn.set_valign(Gtk.Align.CENTER)
             edit_btn.add_css_class("flat")
-            edit_btn.set_tooltip_text("Edit animation settings")
+            edit_btn.set_tooltip_text(_("Edit animation settings"))
             edit_btn.connect("clicked", lambda _b: self._on_activated(None))
             self._row.add_suffix(edit_btn)
 
@@ -585,7 +587,7 @@ class _AnimRow:
             # Build subtitle showing effective values
             parts = []
             if not eff_en:
-                parts.append("disabled")
+                parts.append(_("disabled"))
             parts.append(f"{eff_sp:.1f}ds")
             parts.append(eff_cu)
             if eff_st:
@@ -594,7 +596,7 @@ class _AnimRow:
             if is_override:
                 self._row.set_subtitle(" \u00b7 ".join(parts))
             else:
-                self._row.set_subtitle("inherited \u00b7 " + " \u00b7 ".join(parts))
+                self._row.set_subtitle(f"{_('inherited')} \u00b7 " + " \u00b7 ".join(parts))
 
             # Dim inherited values
             self._switch.set_opacity(1.0 if is_override else 0.5)
@@ -626,7 +628,7 @@ class _AnimDetailDialog:
         eff_en, eff_sp, eff_cu, eff_st = page.anims.get_effective(name)
 
         self._dialog = Adw.Dialog()
-        self._dialog.set_title(ANIM_LABELS.get(name, name))
+        self._dialog.set_title(_(ANIM_LABELS.get(name, name)))
         self._dialog.set_content_width(400)
         self._dialog.set_follows_content_size(True)
 
@@ -643,7 +645,7 @@ class _AnimDetailDialog:
         # Inherited note
         if state and not state.overridden:
             note = Gtk.Label(
-                label="Inherits from parent. Editing will create an override.",
+                label=_("Inherits from parent. Editing will create an override."),
             )
             note.set_wrap(True)
             note.add_css_class("dim-label")
@@ -663,8 +665,8 @@ class _AnimDetailDialog:
         self._speed_spin = Gtk.SpinButton(adjustment=speed_adj, digits=1)
         self._speed_spin.set_valign(Gtk.Align.CENTER)
         self._speed_row = Adw.ActionRow(
-            title="Speed",
-            subtitle="Duration in deciseconds (1 = 100ms)",
+            title=_("Speed"),
+            subtitle=_("Duration in deciseconds (1 = 100ms)"),
         )
         self._speed_row.add_suffix(self._speed_spin)
         self._signals.connect(self._speed_spin, "value-changed", self._on_speed)
@@ -674,8 +676,8 @@ class _AnimDetailDialog:
         self._curve_names = get_curve_store().get_all_curve_names()
         curve_model = Gtk.StringList.new(_curve_display_names(self._curve_names))
         self._curve_row = Adw.ComboRow(
-            title="Curve",
-            subtitle="Bezier easing curve",
+            title=_("Curve"),
+            subtitle=_("Bezier easing curve"),
             model=curve_model,
         )
         if eff_cu in self._curve_names:
@@ -685,7 +687,7 @@ class _AnimDetailDialog:
         edit_btn = Gtk.Button(icon_name="draw-arc-symbolic")
         edit_btn.set_valign(Gtk.Align.CENTER)
         edit_btn.add_css_class("flat")
-        edit_btn.set_tooltip_text("Edit curve")
+        edit_btn.set_tooltip_text(_("Edit curve"))
         edit_btn.connect("clicked", self._on_edit_curve)
         self._curve_row.add_suffix(edit_btn)
         group.add(self._curve_row)
@@ -697,8 +699,8 @@ class _AnimDetailDialog:
             self._style_names = style_options
             style_model = Gtk.StringList.new(style_options)
             self._style_row = Adw.ComboRow(
-                title="Style",
-                subtitle="Animation style",
+                title=_("Style"),
+                subtitle=_("Animation style"),
                 model=style_model,
             )
             base_style = eff_st.split()[0] if eff_st else ""
