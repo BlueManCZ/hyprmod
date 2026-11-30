@@ -66,13 +66,13 @@ let
 
   hyprland-monitors = python3Packages.buildPythonPackage rec {
     pname = "hyprland-monitors";
-    version = "0.9.2";
+    version = "0.10.0";
     pyproject = true;
     src = fetchFromGitHub {
       owner = "BlueManCZ";
       repo = "hyprland-monitors";
       tag = "v${version}";
-      hash = "sha256-V6v3Sgn10A4dVqFLDXDgCye71Dd7YVGvg7oKr8/g6/w=";
+      hash = "sha256-jbRyCPFTuxEoC2yTNfSajDHn3RccljE3L+gk4sSuE74=";
     };
     build-system = [ python3Packages.hatchling ];
     dependencies = [ hyprland-socket ];

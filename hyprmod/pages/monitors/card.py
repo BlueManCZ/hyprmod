@@ -1,8 +1,9 @@
 """Editable card widget for a single monitor."""
 
 from dataclasses import dataclass, replace
+from pathlib import Path
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 from hyprland_monitors.monitors import (
     TRANSFORMS,
     MonitorState,
@@ -24,6 +25,7 @@ VRR_VALUES = [None, "0", "1", "2", "3"]
 
 CM_MODES = ["Auto", "sRGB", "Adobe", "Wide", "EDID", "HDR", "HDR (EDID)"]
 CM_VALUES = [None, "srgb", "adobe", "wide", "edid", "hdr", "hdredid"]
+CM_SUBTITLE = "Color space mode"
 
 # Hyprland applies SDR/HDR luminance controls only when HDR output is active.
 _HDR_CM_VALUES = frozenset({"hdr", "hdredid"})
@@ -400,13 +402,7 @@ class MonitorCard(Gtk.Box):
         self.append(display_group)
 
         # -- Advanced group (expander) --
-        # If the only thing the expander would contain is "Identify by
-        # description" (single monitor + no HDR/10-bit/VRR caps), promote that
-        # row into the display group and skip the expander entirely so the
-        # user doesn't have to open a collapsible just to flip one switch.
         has_other_monitors = bool(self._mirror_choices)
-        has_advanced_caps = any(self._caps.get(k) for k in ("hdr", "ten_bit", "vrr"))
-        flatten_advanced = not has_other_monitors and not has_advanced_caps
 
         advanced_group = Adw.PreferencesGroup()
         advanced_group.set_margin_top(12)
@@ -503,17 +499,16 @@ class MonitorCard(Gtk.Box):
         self._attach_row_actions(
             self._identify_row, lambda: self._discard_fields("identify_by_description")
         )
-        if flatten_advanced:
-            display_group.add(self._identify_row)
-        else:
-            self._advanced_expander.add_row(self._identify_row)
+        self._advanced_expander.add_row(self._identify_row)
         self._refresh_identify_state(monitor)
+
+        self._icc_row = self._build_icc_row()
 
         # Optional extras (only shown if hardware supports them)
         self._cm_row = self._build_extra_combo(
             "hdr",
             "Color Management",
-            "Color space mode",
+            CM_SUBTITLE,
             CM_MODES,
             CM_VALUES,
             monitor.color_management,
@@ -543,6 +538,7 @@ class MonitorCard(Gtk.Box):
             lambda: self._discard_fields("vrr"),
         )
         for row in (
+            self._icc_row,
             self._cm_row,
             self._hdr_reset_row,
             *self._hdr_slider_rows,
@@ -552,15 +548,15 @@ class MonitorCard(Gtk.Box):
             if row is not None:
                 self._advanced_expander.add_row(row)
         self._refresh_hdr_slider_visibility()
+        self._refresh_icc_state()
 
-        if not flatten_advanced:
-            self.append(advanced_group)
+        self.append(advanced_group)
 
         self._setting_rows = [
             self._mode_row,
             self._scale_row,
             self._transform_row,
-            self._identify_row if flatten_advanced else self._advanced_expander,
+            self._advanced_expander,
         ]
         if monitor.disabled:
             for row in self._setting_rows:
@@ -572,6 +568,7 @@ class MonitorCard(Gtk.Box):
             self._transform_row,
             self._pos_row,
             self._mirror_row,
+            self._icc_row,
             self._cm_row,
             self._hdr_reset_row,
             self._bitdepth_row,
@@ -654,6 +651,46 @@ class MonitorCard(Gtk.Box):
         self._signals.connect(row, "notify::selected", on_changed)
         self._attach_row_actions(row, on_discard)
         return row
+
+    def _build_icc_row(self) -> Adw.ActionRow:
+        row = Adw.ActionRow(title="Color Profile")
+        self._icc_clear_btn = Gtk.Button(icon_name="edit-clear-symbolic")
+        self._icc_clear_btn.set_tooltip_text("Remove color profile")
+        choose_btn = Gtk.Button(icon_name="document-open-symbolic")
+        choose_btn.set_tooltip_text("Choose an ICC profile")
+        for button, handler in (
+            (self._icc_clear_btn, self._on_icc_clear_clicked),
+            (choose_btn, self._on_icc_choose_clicked),
+        ):
+            button.set_valign(Gtk.Align.CENTER)
+            button.add_css_class("flat")
+            row.add_suffix(button)
+            self._signals.connect(button, "clicked", handler)
+        self._attach_row_actions(row, lambda: self._discard_fields("icc"))
+        return row
+
+    def _refresh_icc_state(self):
+        """Show the chosen profile and grey out the settings Hyprland ignores under it."""
+        icc = self._monitor.icc
+        # Hyprland only loads the profile from the config, so an unsaved choice
+        # is not on screen yet.
+        unsaved = self._baseline is not None and icc != self._baseline.icc
+        if icc is None:
+            subtitle = "Removed when saved" if unsaved else "ICC profile for this display"
+        else:
+            name = GLib.markup_escape_text(Path(icc).name)
+            subtitle = f"{name}, applied when saved" if unsaved else name
+        self._icc_row.set_subtitle(subtitle)
+        self._icc_row.set_tooltip_text(icc)
+        self._icc_clear_btn.set_visible(icc is not None)
+
+        if self._cm_row is not None:
+            self._cm_row.set_subtitle(
+                CM_SUBTITLE if icc is None else "Ignored while a color profile is set"
+            )
+        for row in (self._cm_row, self._hdr_reset_row, *self._hdr_slider_rows):
+            if row is not None:
+                row.set_sensitive(icc is None)
 
     def _build_hdr_reset_row(self) -> Adw.ActionRow | None:
         if not self._caps.get("hdr"):
@@ -818,6 +855,7 @@ class MonitorCard(Gtk.Box):
                 if label is not None:
                     label.set_label(_format_hdr_display_value(value, spec))
             self._refresh_hdr_slider_visibility()
+            self._refresh_icc_state()
 
             mirror_idx = 0
             if mon.mirror_of in self._mirror_values:
@@ -845,6 +883,7 @@ class MonitorCard(Gtk.Box):
         all-or-nothing), so every row shows the same managed state.
         """
         self._baseline = baseline
+        self._refresh_icc_state()
         self._managed_badge.set_visible(is_saved)
         managed = is_saved and is_managed
 
@@ -858,6 +897,7 @@ class MonitorCard(Gtk.Box):
                 self._transform_row,
                 self._pos_row,
                 self._mirror_row,
+                self._icc_row,
                 self._cm_row,
                 self._bitdepth_row,
                 self._vrr_row,
@@ -879,6 +919,7 @@ class MonitorCard(Gtk.Box):
                 (self._transform_row, mon.transform != baseline.transform),
                 (self._pos_row, mon.x != baseline.x or mon.y != baseline.y),
                 (self._mirror_row, mon.mirror_of != baseline.mirror_of),
+                (self._icc_row, mon.icc != baseline.icc),
                 (self._cm_row, mon.color_management != baseline.color_management),
                 (self._bitdepth_row, mon.bit_depth != baseline.bit_depth),
                 (self._vrr_row, mon.vrr != baseline.vrr),
@@ -1011,6 +1052,34 @@ class MonitorCard(Gtk.Box):
             new_vals.update(self._missing_hdr_default_values())
         self._emit(new_vals)
         self._refresh_hdr_slider_visibility()
+
+    def _on_icc_choose_clicked(self, _btn):
+        dialog = Gtk.FileDialog(title="Select ICC Profile")
+        profiles = Gtk.FileFilter(name="ICC profiles")
+        profiles.add_mime_type("application/vnd.iccprofile")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(profiles)
+        dialog.set_filters(filters)
+        if self._monitor.icc is not None:
+            dialog.set_initial_file(Gio.File.new_for_path(self._monitor.icc))
+        dialog.open(
+            self.get_root(),  # type: ignore[arg-type]
+            None,
+            self._on_icc_file_chosen,
+        )
+
+    def _on_icc_file_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult):
+        try:
+            gfile = dialog.open_finish(result)
+        except GLib.Error:
+            # Dialog dismissed.
+            return
+        path = gfile.get_path() if gfile else None
+        if path:
+            self._emit({"icc": path})
+
+    def _on_icc_clear_clicked(self, _btn):
+        self._emit({"icc": None})
 
     def _on_hdr_lock_toggled(self, button: Gtk.ToggleButton, field: str):
         """Sync the clicked SDR/HDR luminance pair when its lock is enabled.

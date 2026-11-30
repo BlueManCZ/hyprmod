@@ -20,12 +20,12 @@ class ConfirmController:
         self,
         banner: Adw.Banner,
         *,
-        is_dirty: Callable[[], bool],
+        needs_confirm: Callable[[], bool],
         on_revert: Callable[[], None],
         on_confirmed: Callable[[], None],
     ):
         self._banner = banner
-        self._is_dirty = is_dirty
+        self._needs_confirm = needs_confirm
         self._on_revert = on_revert
         self._on_confirmed = on_confirmed
         self._showing = False
@@ -44,7 +44,7 @@ class ConfirmController:
         return self._showing or self._debounce.active
 
     def maybe_confirm(self):
-        if self._is_dirty():
+        if self._needs_confirm():
             self._schedule()
         else:
             self.cancel()
@@ -84,7 +84,7 @@ class ConfirmController:
         self._debounce.schedule(3000, self._show)
 
     def _show(self):
-        if self._showing or not self._is_dirty():
+        if self._showing or not self._needs_confirm():
             return GLib.SOURCE_REMOVE
         self._seconds_left = CONFIRM_TIMEOUT
         self._showing = True
