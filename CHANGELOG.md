@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Mirror preset on the Monitors page: turns every monitor on and has the others mirror the focused one (#90)
+- Color Profile row on the Monitors page: pick an ICC profile (`.icc` or `.icm`) for a monitor. The profile is written on save and takes effect when Hyprland reloads the config, because Hyprland cannot remove a profile that was applied live. While a profile is set, the Color Management and HDR rows are greyed out, since Hyprland ignores them. Requires hyprland-monitors 0.10.0 (https://github.com/BlueManCZ/hyprmod/discussions/93)
+
+### Changed
+
+- Every monitor card has an Advanced expander now that it always holds the Color Profile row. With a single monitor and no HDR, 10-bit or VRR support, "Identify by description" used to sit in the main group instead (https://github.com/BlueManCZ/hyprmod/discussions/93)
+- The Keep/Revert countdown on the Monitors page starts only for changes that reach Hyprland, and a revert returns to the last state that needed no confirmation (https://github.com/BlueManCZ/hyprmod/discussions/93)
 
 ### Fixed
 

@@ -205,3 +205,43 @@ class TestHdrExtras:
         assert mon.max_avg_luminance == "400"
         assert page.is_dirty() is False
         assert "sdr_min_luminance, 0.3" in lines_from_monitors([mon])[0]
+
+
+class TestColorProfile:
+    def test_saved_profile_is_loaded(self, page_with_monitors):
+        page = page_with_monitors(
+            "monitor = DP-1, 1920x1080@60.00Hz, 0x0, 1, icc, /profiles/panel.icc\n",
+            [[_make_monitor("DP-1", "Acme Pixel 5000")]],
+        )
+        assert page._monitors[0].icc == "/profiles/panel.icc"
+        assert page.is_dirty() is False
+
+    def test_choosing_a_profile_starts_no_countdown(self, page_with_monitors):
+        # The profile is only written on save, so Hyprland holds nothing to revert.
+        page = page_with_monitors(
+            "monitor = DP-1, 1920x1080@60.00Hz, 0x0, 1\n",
+            [[_make_monitor("DP-1", "Acme Pixel 5000")]],
+        )
+        page._apply_change_for_card(page._monitors[0], {"icc": "/profiles/panel.icc"})
+        assert page.is_dirty() is True
+        assert page._needs_confirm() is False
+        assert page.get_monitor_lines() == [
+            "monitor = DP-1, 1920x1080@60.00Hz, 0x0, 1, icc, /profiles/panel.icc"
+        ]
+
+    def test_live_change_still_starts_the_countdown(self, page_with_monitors):
+        page = page_with_monitors(
+            "monitor = DP-1, 1920x1080@60.00Hz, 0x0, 1\n",
+            [[_make_monitor("DP-1", "Acme Pixel 5000")]],
+        )
+        page._apply_change_for_card(page._monitors[0], {"transform": 1})
+        assert page._needs_confirm() is True
+
+    def test_path_with_a_comma_is_refused(self, page_with_monitors):
+        page = page_with_monitors(
+            "monitor = DP-1, 1920x1080@60.00Hz, 0x0, 1\n",
+            [[_make_monitor("DP-1", "Acme Pixel 5000")]],
+        )
+        page._apply_change_for_card(page._monitors[0], {"icc": "/profiles/a,b.icc"})
+        assert page._monitors[0].icc is None
+        page._window.show_toast.assert_called_once()

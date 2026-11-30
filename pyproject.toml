@@ -13,7 +13,7 @@ dependencies = [
     "hyprland-config>=0.9.21",
     "hyprland-schema>=0.8.2",
     "hyprland-state>=0.4.9",
-    "hyprland-monitors>=0.9.2",
+    "hyprland-monitors>=0.10.0",
     "hyprland-socket>=0.12.2",
 ]
 

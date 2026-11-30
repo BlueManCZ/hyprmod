@@ -55,6 +55,7 @@ _EXTRA_FIELDS = (
     "min_luminance",
     "max_luminance",
     "max_avg_luminance",
+    "icc",
     "mirror_of",
 )
 
@@ -82,6 +83,7 @@ class MonitorsPage(SectionPage):
         "min_luminance",
         "max_luminance",
         "max_avg_luminance",
+        "icc",
         "mirror_of",
         "disabled",
         "identify_by_description",
@@ -283,7 +285,7 @@ class MonitorsPage(SectionPage):
         confirm_banner = Adw.Banner(title="")
         self._confirm = ConfirmController(
             confirm_banner,
-            is_dirty=self.is_dirty,
+            needs_confirm=self._needs_confirm,
             on_revert=self._revert_monitors,
             on_confirmed=self._on_confirmed,
         )
@@ -401,6 +403,9 @@ class MonitorsPage(SectionPage):
             #    That matches the config on disk, so no banner appears.
             # 4. The store still says 2560x0.
             if not self._confirm.is_pending:
+                # Nothing awaits Keep/Revert, so this is the state a later revert
+                # returns to. Otherwise it would drop a color profile chosen since.
+                self._save_confirmed_snapshot()
                 self._remember_active_preset()
         self._notify_dirty()
         self._update_gap_warning()
@@ -525,6 +530,12 @@ class MonitorsPage(SectionPage):
             if error:
                 self._window.show_toast(error, timeout=3, copy=True)
                 return
+        # A monitor line is comma-separated, so the path would be cut at the comma.
+        if "," in (new_vals.get("icc") or ""):
+            self._window.show_toast(
+                "Hyprland can't use a color profile with a comma in its path", timeout=3
+            )
+            return
         with self._undo_track():
             self._mutate_monitor_state(mon, new_vals)
             self._commit_to_hyprland()
@@ -862,6 +873,16 @@ class MonitorsPage(SectionPage):
         # has a chance to keep or revert, and mark_saved() would cancel
         # the auto-revert.
         return self._confirm is not None and self._confirm.is_pending
+
+    def _needs_confirm(self) -> bool:
+        """Whether Hyprland holds an unsaved monitor change the user hasn't kept yet.
+
+        A color profile is only written on save, never sent live, so choosing
+        one leaves nothing to revert and doesn't start the countdown.
+        """
+        return self.is_dirty() and lines_from_monitors(
+            self._monitors, for_live_apply=True
+        ) != lines_from_monitors(self._confirmed_monitors, for_live_apply=True)
 
     def _save_snapshot(self):
         self._saved_monitors = copy.deepcopy(self._monitors)
