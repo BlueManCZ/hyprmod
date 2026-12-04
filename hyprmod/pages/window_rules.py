@@ -427,11 +427,7 @@ class WindowRulesPage(SavedListSectionPage[WindowRule]):
             ),
         )
         if error is not None:
-            self._window.show_bug_toast(
-                f"Couldn't apply to existing windows — {error}",
-                detail=str(error),
-                timeout=5,
-            )
+            self._window.show_bug_toast(f"Couldn't apply to existing windows — {error}", timeout=5)
         elif applied > 0:
             self._window.show_toast(
                 f"Applied to {applied} existing window{'s' if applied != 1 else ''}",
@@ -461,11 +457,7 @@ class WindowRulesPage(SavedListSectionPage[WindowRule]):
             ),
         )
         if error is not None:
-            self._window.show_bug_toast(
-                f"Couldn't revert on existing windows — {error}",
-                detail=str(error),
-                timeout=5,
-            )
+            self._window.show_bug_toast(f"Couldn't revert on existing windows — {error}", timeout=5)
 
     def _sync_runtime_diff(self, old_items: list[WindowRule], new_items: list[WindowRule]) -> None:
         """Bring runtime state from *old_items* to *new_items* via per-rule diff.

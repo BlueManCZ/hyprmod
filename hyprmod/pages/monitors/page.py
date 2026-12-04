@@ -842,7 +842,7 @@ class MonitorsPage(SectionPage):
             self._window.hypr.monitors.apply(self._confirmed_monitors)
         except HyprlandError as e:
             self._applying = False
-            self._window.show_bug_toast(f"Monitor revert failed — {e}", detail=str(e), timeout=5)
+            self._window.show_bug_toast(f"Monitor revert failed — {e}", timeout=5)
             return
         self._monitors = copy.deepcopy(self._confirmed_monitors)
         self._snap_scales()
@@ -997,7 +997,7 @@ class MonitorsPage(SectionPage):
         try:
             self._window.hypr.monitors.apply(self._saved_monitors)
         except HyprlandError as e:
-            self._window.show_bug_toast(f"Monitor discard failed — {e}", detail=str(e), timeout=5)
+            self._window.show_bug_toast(f"Monitor discard failed — {e}", timeout=5)
             return
         self._monitors = copy.deepcopy(self._saved_monitors)
         self._snap_scales()

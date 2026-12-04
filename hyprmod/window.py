@@ -1010,7 +1010,7 @@ class HyprModWindow(Adw.ApplicationWindow):
             entry = self.app_state.set_live(key, value)
         except HyprlandError as e:
             reject()
-            self.show_bug_toast(f"Failed to set {key} — {e}", detail=str(e), timeout=5)
+            self.show_bug_toast(f"Failed to set {key} — {e}", timeout=5)
             return
         if entry is None:
             reject()
@@ -1037,7 +1037,7 @@ class HyprModWindow(Adw.ApplicationWindow):
             except HyprlandError as e:
                 if opt_row:
                     opt_row.flash_error()
-                self.show_bug_toast(f"Failed to set {key} — {e}", detail=str(e), timeout=5)
+                self.show_bug_toast(f"Failed to set {key} — {e}", timeout=5)
                 continue
             if entry is not None:
                 entries.append(entry)
@@ -1411,7 +1411,7 @@ class HyprModWindow(Adw.ApplicationWindow):
             toast.connect("button-clicked", lambda _t: self.get_clipboard().set(message))
         self.add_toast(toast)
 
-    def show_bug_toast(self, message: str, *, detail: str | None = None, timeout: int = 5) -> None:
+    def show_bug_toast(self, message: str, *, timeout: int = 5) -> None:
         """Toast with a Report button for errors that likely indicate a hyprmod bug.
 
         Use at sites where the failure path is internal (caught ``except
@@ -1420,15 +1420,14 @@ class HyprModWindow(Adw.ApplicationWindow):
         validate. The Report button opens a prefilled GitHub issue with
         *message* above the environment block.
 
-        *message* is shown in the toast and forms the issue body. *detail*,
-        when given (typically ``str(exc)``), becomes the issue title tagged
-        ``[Bug]``; without it the title falls back to *message*.
+        The issue title is *message* too, not just the exception text:
+        the prefix naming what failed is what tells two reports apart.
         """
         toast = Adw.Toast(title=message, timeout=timeout)
         toast.set_button_label("Report")
         toast.connect(
             "button-clicked",
-            lambda _t: self._open_bug_report(title=detail or message, body_extra=message),
+            lambda _t: self._open_bug_report(title=message, body_extra=message),
         )
         self.add_toast(toast)
 

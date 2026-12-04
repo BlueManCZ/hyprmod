@@ -32,11 +32,11 @@ class ShowBugToast(Protocol):
     """Callable shape of :meth:`HyprModWindow.show_bug_toast`.
 
     Separate from :class:`ShowToast` because the bug variant has no
-    ``copy`` knob (the Report button replaces it), carries a ``detail``
-    string for the issue title, and takes ``timeout`` keyword-only.
+    ``copy`` knob (the Report button replaces it) and takes ``timeout``
+    keyword-only.
     """
 
-    def __call__(self, message: str, *, detail: str | None = ..., timeout: int = ...) -> None: ...
+    def __call__(self, message: str, *, timeout: int = ...) -> None: ...
 
 
 # Fallback accent colors used in Cairo drawing (bezier canvas, monitor preview).
@@ -178,7 +178,7 @@ def try_with_toast(
     try:
         action()
     except catch as e:
-        show_bug_toast(f"{error_prefix} — {e}", detail=str(e), timeout=timeout)
+        show_bug_toast(f"{error_prefix} — {e}", timeout=timeout)
         return False
     return True
 
