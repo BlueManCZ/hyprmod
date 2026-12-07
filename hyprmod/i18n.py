@@ -1,7 +1,6 @@
 """Internationalization support using Python's standard gettext module."""
 
 import gettext
-import locale
 from pathlib import Path
 
 from hyprmod.data import bundled_data_dir
@@ -13,6 +12,8 @@ _current_translation: gettext.NullTranslations = gettext.NullTranslations()
 
 def _(message: str) -> str:
     """Translate *message* using the active catalog, or return it unchanged."""
+    if not message:
+        return message
     return _current_translation.gettext(message)
 
 
@@ -56,15 +57,6 @@ def init_i18n(
 
     loc_dir = Path(locale_dir) if locale_dir is not None else get_locale_dir()
     loc_str = str(loc_dir)
-
-    # Gtk.Builder resolves translations for the shortcuts window through the
-    # C library, so it needs the locale bindings even though the Python
-    # wrappers above use their own translation object.
-    try:
-        locale.bindtextdomain(TEXT_DOMAIN, loc_str)
-        locale.textdomain(TEXT_DOMAIN)
-    except (AttributeError, OSError):
-        pass
 
     _current_translation = gettext.translation(
         TEXT_DOMAIN,

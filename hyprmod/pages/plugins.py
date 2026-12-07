@@ -17,6 +17,7 @@ from hyprmod.core.plugins import (
     load_external_plugins,
     parse_plugin_options,
 )
+from hyprmod.i18n import N_, _, ngettext
 from hyprmod.pages.section import SavedListSectionPage
 from hyprmod.ui import make_page_layout, try_with_toast
 from hyprmod.ui.empty_state import EmptyState
@@ -28,8 +29,8 @@ from hyprmod.ui.row_actions import RowActions
 class PluginsPage(SavedListSectionPage[PluginSetting]):
     """List editor for `plugin { ... }` config entries."""
 
-    _unit_singular = "setting"
-    _unit_plural = "settings"
+    _unit_singular = N_("setting")
+    _unit_plural = N_("settings")
     _page_attr = "_plugins_page"
     _pending_category = "Plugin Settings"
     _pending_navigate_to = "plugins"
@@ -81,11 +82,13 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
         page_header = header or Adw.HeaderBar()
 
         add_btn = Gtk.Button(icon_name="list-add-symbolic")
-        add_btn.set_tooltip_text("Add plugin setting")
+        add_btn.set_tooltip_text(_("Add plugin setting"))
         add_btn.connect("clicked", lambda _b: self._on_add())
         page_header.pack_start(add_btn)
 
-        toolbar_view, _, self._content_box, self._scrolled = make_page_layout(header=page_header)
+        toolbar_view, _toolbar_view_unused, self._content_box, self._scrolled = make_page_layout(
+            header=page_header
+        )
 
         self._rebuild_list()
         return toolbar_view
@@ -104,8 +107,8 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
 
     def _build_empty_state(self) -> EmptyState:
         return EmptyState(
-            title="No Custom Plugins",
-            description="Add arbitrary settings for unsupported plugins.",
+            title=_("No Custom Plugins"),
+            description=_("Add arbitrary settings for unsupported plugins."),
             icon_name=PLUGINS_ICON,
         )
 
@@ -115,7 +118,7 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
         any_not_loaded = False
 
         if supported:
-            supported_group = Adw.PreferencesGroup(title="Supported Plugins")
+            supported_group = Adw.PreferencesGroup(title=_("Supported Plugins"))
             for schema_group in supported:
                 plugin_keys = []
                 main_toggle_key = None
@@ -135,7 +138,7 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
                 if main_toggle_key:
                     state = self._window.app_state.get(main_toggle_key)
                     if state is None or not state.available:
-                        status_text = "Not loaded"
+                        status_text = _("Not loaded")
                         is_loaded = False
                         any_not_loaded = True
                     else:
@@ -150,8 +153,9 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
 
                 managed_count = sum(1 for k in plugin_keys if is_managed(k))
                 if managed_count > 0:
-                    plural = "s" if managed_count > 1 else ""
-                    status_text += f" • {managed_count} custom setting{plural}"
+                    status_text += " • " + ngettext(
+                        "1 custom setting", "{n} custom settings", managed_count
+                    ).format(n=managed_count)
 
                 desc = schema_group.get("description")
                 subtitle = f"{status_text}\n{desc}" if desc else status_text
@@ -196,21 +200,21 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
             from hyprmod.ui import make_inline_hint
 
             hint = make_inline_hint(
-                "Plugins must be loaded to configure them. Add hyprpm reload to autostart?",
-                button_label="Add to Autostart",
+                _("Plugins must be loaded to configure them. Add hyprpm reload to autostart?"),
+                button_label=_("Add to Autostart"),
                 button_callback=on_add_autostart,
             )
             groups.insert(0, hint)
 
         if len(self._owned) > 0:
-            custom = self._build_managed_group("Custom Plugins", range(len(self._owned)))
+            custom = self._build_managed_group(_("Custom Plugins"), range(len(self._owned)))
             groups.append(custom)
 
         return groups
 
     def _show_supported_plugin_dialog(self, schema_group: dict):
         dialog = Adw.PreferencesDialog()
-        dialog.set_title(f"{schema_group['label']} Settings")
+        dialog.set_title(_("{name} Settings").format(name=schema_group["label"]))
         dialog.set_content_width(500)
         dialog.set_content_height(600)
 
@@ -268,7 +272,7 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
             on_discard=lambda i=idx: self._discard_at(i),
             on_reset=lambda i=idx: self._on_delete_at(i),
             reset_icon="user-trash-symbolic",
-            reset_tooltip="Remove this setting",
+            reset_tooltip=_("Remove this setting"),
         )
         row.add_suffix(actions.box)
         actions.update(is_managed=True, is_dirty=is_dirty, is_saved=is_saved)
@@ -282,16 +286,18 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
         from hyprmod.ui import make_inline_hint
 
         return make_inline_hint(
-            "Settings below come from your hyprland.conf or its "
-            "sourced files. Click the edit button to override them — "
-            "your managed entry will take precedence on the next "
-            "Hyprland session."
+            _(
+                "Settings below come from your hyprland.conf or its "
+                "sourced files. Click the edit button to override them - "
+                "your managed entry will take precedence on the next "
+                "Hyprland session."
+            )
         )
 
     def _make_external_row(self, ext: ExternalPluginSetting) -> Adw.ActionRow:
         key = f"{ext.setting.plugin_name}:{ext.setting.key}"
         is_overridden = key in self._overridden_external
-        subtitle = f"{ext.setting.value}  ·  line {ext.lineno}"
+        subtitle = f"{ext.setting.value}  ·  {_('line')} {ext.lineno}"
 
         row = Adw.ActionRow(
             title=html_escape(f"Plugin: {ext.setting.plugin_name} · {ext.setting.key}"),
@@ -309,7 +315,7 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
         row.add_prefix(prefix)
 
         if is_overridden:
-            badge = Gtk.Label(label="Overridden")
+            badge = Gtk.Label(label=_("Overridden"))
             badge.add_css_class("pending-badge")
             badge.add_css_class("pending-badge-modified")
             badge.set_valign(Gtk.Align.CENTER)
@@ -323,7 +329,7 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
         override_btn = Gtk.Button(icon_name="document-edit-symbolic")
         override_btn.set_valign(Gtk.Align.CENTER)
         override_btn.add_css_class("flat")
-        override_btn.set_tooltip_text("Override this setting")
+        override_btn.set_tooltip_text(_("Override this setting"))
         override_btn.connect("clicked", lambda _b, e=ext: self._on_override(e))
         row.add_suffix(override_btn)
 
@@ -366,7 +372,7 @@ class PluginsPage(SavedListSectionPage[PluginSetting]):
     def _apply_live(self, key: str, value: str) -> None:
         try_with_toast(
             self._window.show_bug_toast,
-            "Plugin setting failed",
+            _("Plugin setting failed"),
             lambda: self._window.hypr.keyword(key, value),
             catch=HyprlandError,
         )

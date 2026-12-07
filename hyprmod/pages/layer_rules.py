@@ -60,6 +60,7 @@ from hyprmod.core.layer_rules import (
     summarize_rule,
 )
 from hyprmod.core.ownership import SavedList
+from hyprmod.i18n import N_, _
 from hyprmod.pages.section import SavedListSectionPage
 from hyprmod.ui import (
     make_inline_hint,
@@ -75,8 +76,8 @@ from hyprmod.ui.row_actions import RowActions
 class LayerRulesPage(SavedListSectionPage[LayerRule]):
     """List editor for ``layerrule`` entries."""
 
-    _unit_singular = "rule"
-    _unit_plural = "rules"
+    _unit_singular = N_("rule")
+    _unit_plural = N_("rules")
     _deleted_subtitle_lines = 2
     _page_attr = "_layer_rules_page"
     _pending_category = "Layer Rules"
@@ -123,11 +124,13 @@ class LayerRulesPage(SavedListSectionPage[LayerRule]):
         page_header = header or Adw.HeaderBar()
 
         add_btn = Gtk.Button(icon_name="list-add-symbolic")
-        add_btn.set_tooltip_text("Add layer rule")
+        add_btn.set_tooltip_text(_("Add layer rule"))
         add_btn.connect("clicked", lambda _b: self._on_add())
         page_header.pack_start(add_btn)
 
-        toolbar_view, _, self._content_box, self._scrolled = make_page_layout(header=page_header)
+        toolbar_view, _toolbar_view_unused, self._content_box, self._scrolled = make_page_layout(
+            header=page_header
+        )
 
         self._rebuild_list()
         return toolbar_view
@@ -144,21 +147,25 @@ class LayerRulesPage(SavedListSectionPage[LayerRule]):
         window the user can point at.
         """
         return EmptyState(
-            title="No Layer Rules",
+            title=_("No Layer Rules"),
             description=(
-                "Tweak how shell surfaces (waybar, notifications, rofi, wallpapers) "
-                "are decorated — backdrop blur, dim-around, animations, render order."
+                _(
+                    "Tweak how shell surfaces (waybar, notifications, rofi, wallpapers) "
+                    "are decorated - backdrop blur, dim-around, animations, render order."
+                )
             ),
             icon_name=LAYER_RULES_ICON,
-            primary_action=("Add Rule…", self._on_add),
+            primary_action=(_("Add Rule…"), self._on_add),
         )
 
     def _build_order_hint(self) -> Gtk.Widget:
         """Inline note: explains how rule order interacts with ``unset``."""
         return make_inline_hint(
-            "Rules accumulate per surface. ‘unset’ clears every prior rule for the "
-            "matched namespace — place it first when you want to start fresh. "
-            "Reorder with Alt+↑ / Alt+↓ on a focused row."
+            _(
+                "Rules accumulate per surface. ‘unset’ clears every prior rule for the "
+                "matched namespace - place it first when you want to start fresh. "
+                "Reorder with Alt+↑ / Alt+↓ on a focused row."
+            )
         )
 
     # Group + deleted-row + external-section rendering uses the base
@@ -183,9 +190,11 @@ class LayerRulesPage(SavedListSectionPage[LayerRule]):
     def _build_external_hint(self) -> Gtk.Widget:
         """Inline note explaining that the rules below are read-only."""
         return make_inline_hint(
-            "Rules below come from your hyprland.conf or its sourced files. "
-            "Edit those files directly to change them — hyprmod doesn't "
-            "manage rules outside its own file.",
+            _(
+                "Rules below come from your hyprland.conf or its sourced files. "
+                "Edit those files directly to change them - hyprmod doesn't "
+                "manage rules outside its own file."
+            ),
             icon_name="changes-prevent-symbolic",
         )
 
@@ -195,7 +204,7 @@ class LayerRulesPage(SavedListSectionPage[LayerRule]):
         # caveat as window rules. Lock-icon-only suffix mirrors that page.
         return self._make_readonly_external_row(
             title=title,
-            subtitle=f"{namespace_summary}  ·  line {ext.lineno}",
+            subtitle=f"{namespace_summary}  ·  {_('line')} {ext.lineno}",
             source_path=ext.source_path,
             lineno=ext.lineno,
         )
@@ -228,7 +237,7 @@ class LayerRulesPage(SavedListSectionPage[LayerRule]):
             on_discard=lambda i=idx: self._discard_at(i),
             on_reset=lambda i=idx: self._on_delete_at(i),
             reset_icon="user-trash-symbolic",
-            reset_tooltip="Remove this rule",
+            reset_tooltip=_("Remove this rule"),
         )
         row.add_suffix(actions.box)
         actions.update(is_managed=True, is_dirty=is_dirty, is_saved=is_saved)
@@ -270,7 +279,7 @@ class LayerRulesPage(SavedListSectionPage[LayerRule]):
 
         return try_with_toast(
             self._window.show_bug_toast,
-            "Layer rule failed",
+            _("Layer rule failed"),
             _push,
             catch=HyprlandError,
         )

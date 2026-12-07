@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from gi.repository import Gio
 
 from hyprmod.core import config, deprecations
+from hyprmod.i18n import _, ngettext
 from hyprmod.ui import ShowToast
 from hyprmod.ui.deprecation_banner import DeprecationBanner
 from hyprmod.ui.deprecation_dialog import DeprecationDialog
@@ -143,12 +144,20 @@ class DeprecationController:
         if failures:
             shown = [r.error for r in failures[:3]]
             more = len(failures) - len(shown)
-            message = f"Applied {len(successes)} fix(es) with errors: " + "; ".join(shown)
+            message = _("Applied {count} fixes with errors: {errors}").format(
+                count=len(successes), errors="; ".join(shown)
+            )
             if more > 0:
-                message += f" (+{more} more)"
+                message += _(" (+{count} more)").format(count=more)
             self._show_toast(message, copy=True)
         elif successes:
-            self._show_toast(f"Migrated {len(successes)} file(s).")
+            self._show_toast(
+                ngettext(
+                    "Migrated 1 file.",
+                    "Migrated {n} files.",
+                    len(successes),
+                ).format(n=len(successes))
+            )
         else:
             # User opened the dialog and closed without selecting anything.
             return

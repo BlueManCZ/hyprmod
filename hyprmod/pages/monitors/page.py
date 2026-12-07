@@ -25,6 +25,7 @@ from hyprmod.core import config
 from hyprmod.core.ownership import OwnershipSet
 from hyprmod.core.pending import PendingChange
 from hyprmod.core.undo import MonitorsUndoEntry
+from hyprmod.i18n import _
 from hyprmod.pages.monitors.card import MonitorCard
 from hyprmod.pages.monitors.confirm_controller import ConfirmController
 from hyprmod.pages.monitors.presets import (
@@ -276,7 +277,7 @@ class MonitorsPage(SectionPage):
         page_header = header or Adw.HeaderBar()
 
         refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic")
-        refresh_btn.set_tooltip_text("Refresh monitors")
+        refresh_btn.set_tooltip_text(_("Refresh monitors"))
         refresh_btn.connect("clicked", self._on_refresh)
         page_header.pack_start(refresh_btn)
 
@@ -313,8 +314,8 @@ class MonitorsPage(SectionPage):
         if not self._monitors:
             self._content_box.append(
                 EmptyState(
-                    title="No Monitors Detected",
-                    description="Could not read monitor information from Hyprland.",
+                    title=_("No Monitors Detected"),
+                    description=_("Could not read monitor information from Hyprland."),
                     icon_name="computer-symbolic",
                 )
             )
@@ -337,14 +338,14 @@ class MonitorsPage(SectionPage):
 
             preview_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             preview_box.append(preview_frame)
-            self._drag_hint = Gtk.Label(label="Drag monitors to reposition", visible=multi)
+            self._drag_hint = Gtk.Label(label=_("Drag monitors to reposition"), visible=multi)
             self._drag_hint.add_css_class("dim-label")
             self._drag_hint.set_margin_top(4)
             preview_box.append(self._drag_hint)
             self._content_box.append(preview_box)
 
             self._gap_banner = Adw.Banner(
-                title="Monitors have gaps between them — cursor won't be able to move across",
+                title=_("Monitors have gaps between them - cursor won't be able to move across"),
             )
             gap_frame = Gtk.Frame()
             gap_frame.add_css_class("gap-banner-frame")
@@ -533,7 +534,7 @@ class MonitorsPage(SectionPage):
         # A monitor line is comma-separated, so the path would be cut at the comma.
         if "," in (new_vals.get("icc") or ""):
             self._window.show_toast(
-                "Hyprland can't use a color profile with a comma in its path", timeout=3
+                _("Hyprland can't use a color profile with a comma in its path"), timeout=3
             )
             return
         with self._undo_track():
@@ -611,7 +612,7 @@ class MonitorsPage(SectionPage):
         try:
             success = try_with_toast(
                 self._window.show_bug_toast,
-                "Monitor config failed",
+                _("Monitor config failed"),
                 lambda: self._window.hypr.monitors.apply(self._monitors),
                 catch=HyprlandError,
             )
@@ -842,7 +843,9 @@ class MonitorsPage(SectionPage):
             self._window.hypr.monitors.apply(self._confirmed_monitors)
         except HyprlandError as e:
             self._applying = False
-            self._window.show_bug_toast(f"Monitor revert failed — {e}", timeout=5)
+            self._window.show_bug_toast(
+                _("Monitor revert failed: {error}").format(error=e), timeout=5
+            )
             return
         self._monitors = copy.deepcopy(self._confirmed_monitors)
         self._snap_scales()
@@ -943,20 +946,20 @@ class MonitorsPage(SectionPage):
     def _diff_monitor(baseline: MonitorState, current: MonitorState) -> str:
         diffs: list[str] = []
         if baseline.disabled != current.disabled:
-            diffs.append("disabled" if current.disabled else "re-enabled")
+            diffs.append(_("disabled") if current.disabled else _("re-enabled"))
         if (baseline.width, baseline.height) != (current.width, current.height):
             diffs.append(f"{baseline.width}x{baseline.height} → {current.width}x{current.height}")
         if abs(baseline.refresh_rate - current.refresh_rate) > 0.01:
             diffs.append(f"{baseline.refresh_rate:.0f}Hz → {current.refresh_rate:.0f}Hz")
         if (baseline.x, baseline.y) != (current.x, current.y):
-            diffs.append(f"pos {baseline.x},{baseline.y} → {current.x},{current.y}")
+            diffs.append(f"{_('pos')} {baseline.x},{baseline.y} → {current.x},{current.y}")
         if abs(baseline.scale - current.scale) > 1e-6:
-            diffs.append(f"scale {baseline.scale:g} → {current.scale:g}")
+            diffs.append(f"{_('scale')} {baseline.scale:g} → {current.scale:g}")
         if baseline.transform != current.transform:
-            diffs.append(f"rotate {baseline.transform} → {current.transform}")
+            diffs.append(f"{_('rotate')} {baseline.transform} → {current.transform}")
         if (baseline.mirror_of or "") != (current.mirror_of or ""):
-            diffs.append(f"mirror {baseline.mirror_of or '—'} → {current.mirror_of or '—'}")
-        return " · ".join(diffs) if diffs else "updated"
+            diffs.append(f"{_('mirror')} {baseline.mirror_of or '—'} → {current.mirror_of or '—'}")
+        return " · ".join(diffs) if diffs else _("updated")
 
     def dirty_count(self) -> int:
         """Count individual monitors with unsaved changes."""
@@ -997,7 +1000,9 @@ class MonitorsPage(SectionPage):
         try:
             self._window.hypr.monitors.apply(self._saved_monitors)
         except HyprlandError as e:
-            self._window.show_bug_toast(f"Monitor discard failed — {e}", timeout=5)
+            self._window.show_bug_toast(
+                _("Monitor discard failed: {error}").format(error=e), timeout=5
+            )
             return
         self._monitors = copy.deepcopy(self._saved_monitors)
         self._snap_scales()

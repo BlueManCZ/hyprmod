@@ -12,6 +12,7 @@ The row itself is a compact summary; activating it opens
 
 from gi.repository import Adw, Gtk
 
+from hyprmod.i18n import _
 from hyprmod.ui.options.base import OptionRow
 from hyprmod.ui.sources import MissingDependencyError, get_source_values
 
@@ -113,7 +114,7 @@ class KeyboardLayoutsOptionRow(OptionRow):
 
     def _update_summary(self):
         names = [self._name_for(pair) for pair in self._sources]
-        self.row.set_subtitle(", ".join(names) if names else "Not set")  # type: ignore[attr-defined]
+        self.row.set_subtitle(", ".join(names) if names else _("Not set"))  # type: ignore[attr-defined]
 
     def _name_for(self, pair: Source) -> str:
         item = self._by_pair.get(pair)

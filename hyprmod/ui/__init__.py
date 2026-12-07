@@ -9,6 +9,7 @@ from gi.repository import Adw, Gdk, Gtk, Pango
 from hyprland_config import keyword_to_lua
 
 from hyprmod.core import config
+from hyprmod.i18n import N_, _
 from hyprmod.ui.options import (  # noqa: F401
     KeyboardLayoutsOptionRow,
     OptionRow,
@@ -201,7 +202,7 @@ def format_config_preview(keyword: str, body: str) -> str:
 
 
 def build_preview_group(
-    description: str = "This is what HyprMod will write to your config file.",
+    description: str = N_("This is what HyprMod will write to your config file."),
 ) -> tuple[Adw.PreferencesGroup, Gtk.Label]:
     """Build a labelled "Preview" group containing a monospace label.
 
@@ -209,8 +210,8 @@ def build_preview_group(
     label for ``set_text(...)`` calls. The same shape is used by every
     edit dialog that previews the config line it will write.
     """
-    group = Adw.PreferencesGroup(title="Preview")
-    group.set_description(description)
+    group = Adw.PreferencesGroup(title=_("Preview"))
+    group.set_description(_(description))
 
     frame = Gtk.Frame()
     frame.add_css_class("view")

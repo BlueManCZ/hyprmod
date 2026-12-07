@@ -50,6 +50,7 @@ from hyprmod.core.workspaces import (
     serialize,
     summarize_rule,
 )
+from hyprmod.i18n import N_, _
 from hyprmod.pages.section import SavedListSectionPage
 from hyprmod.ui import (
     make_inline_hint,
@@ -65,8 +66,8 @@ from hyprmod.ui.workspace_rule_dialog import WorkspaceRuleEditDialog
 class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
     """List editor for ``workspace`` rule entries."""
 
-    _unit_singular = "rule"
-    _unit_plural = "rules"
+    _unit_singular = N_("rule")
+    _unit_plural = N_("rules")
     _deleted_subtitle_lines = 2
     _page_attr = "_workspaces_page"
     _pending_category = "Workspaces"
@@ -108,11 +109,13 @@ class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
         page_header = header or Adw.HeaderBar()
 
         add_btn = Gtk.Button(icon_name="list-add-symbolic")
-        add_btn.set_tooltip_text("Add workspace rule")
+        add_btn.set_tooltip_text(_("Add workspace rule"))
         add_btn.connect("clicked", lambda _b: self._on_add())
         page_header.pack_start(add_btn)
 
-        toolbar_view, _, self._content_box, self._scrolled = make_page_layout(header=page_header)
+        toolbar_view, _toolbar_view_unused, self._content_box, self._scrolled = make_page_layout(
+            header=page_header
+        )
 
         self._rebuild_list()
         return toolbar_view
@@ -128,14 +131,16 @@ class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
         to monitor) before they open the dialog.
         """
         return EmptyState(
-            title="No Workspace Rules",
+            title=_("No Workspace Rules"),
             description=(
-                "Pin workspaces to specific monitors, configure persistence, "
-                "override gaps and borders, or run a command when a workspace "
-                "first opens."
+                _(
+                    "Pin workspaces to specific monitors, configure persistence, "
+                    "override gaps and borders, or run a command when a workspace "
+                    "first opens."
+                )
             ),
             icon_name=WORKSPACES_ICON,
-            primary_action=("Add Rule…", self._on_add),
+            primary_action=(_("Add Rule…"), self._on_add),
         )
 
     def _build_order_hint(self) -> Gtk.Widget:
@@ -147,8 +152,10 @@ class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
         rules they thought were active being overridden later.
         """
         return make_inline_hint(
-            "When multiple rules target the same workspace, Hyprland uses the "
-            "last one in the file. Reorder with Alt+↑ / Alt+↓ on a focused row."
+            _(
+                "When multiple rules target the same workspace, Hyprland uses the "
+                "last one in the file. Reorder with Alt+↑ / Alt+↓ on a focused row."
+            )
         )
 
     # ── Pending-changes summarisers ──
@@ -172,9 +179,11 @@ class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
 
     def _build_external_hint(self) -> Gtk.Widget:
         return make_inline_hint(
-            "Rules below come from your hyprland.conf or its sourced files. "
-            "Edit those files directly to change them — hyprmod doesn't "
-            "manage rules outside its own file.",
+            _(
+                "Rules below come from your hyprland.conf or its sourced files. "
+                "Edit those files directly to change them - hyprmod doesn't "
+                "manage rules outside its own file."
+            ),
             icon_name="changes-prevent-symbolic",
         )
 
@@ -182,7 +191,7 @@ class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
         title, subtitle = summarize_rule(ext.rule)
         return self._make_readonly_external_row(
             title=title,
-            subtitle=f"{subtitle}  ·  line {ext.lineno}",
+            subtitle=f"{subtitle}  ·  {_('line')} {ext.lineno}",
             source_path=ext.source_path,
             lineno=ext.lineno,
         )
@@ -215,7 +224,7 @@ class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
             on_discard=lambda i=idx: self._discard_at(i),
             on_reset=lambda i=idx: self._on_delete_at(i),
             reset_icon="user-trash-symbolic",
-            reset_tooltip="Remove this rule",
+            reset_tooltip=_("Remove this rule"),
         )
         row.add_suffix(actions.box)
         actions.update(is_managed=True, is_dirty=is_dirty, is_saved=is_saved)
@@ -255,7 +264,7 @@ class WorkspacesPage(SavedListSectionPage[WorkspaceRule]):
         """
         ok = try_with_toast(
             self._window.show_bug_toast,
-            "Workspace rule failed",
+            _("Workspace rule failed"),
             lambda: self._window.hypr.keyword(config.KEYWORD_WORKSPACE, rule.body()),
             catch=HyprlandError,
         )

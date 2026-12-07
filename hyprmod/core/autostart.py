@@ -23,6 +23,7 @@ from pathlib import Path
 
 from hyprmod.core import config
 from hyprmod.core.external import load_external_keyword_entries
+from hyprmod.i18n import N_
 
 # Set of keyword names this module handles. The order here also defines
 # the order entries are written back to disk (once-then-recurring), which
@@ -33,8 +34,8 @@ EXEC_KEYWORDS: tuple[str, ...] = (config.KEYWORD_EXEC_ONCE, config.KEYWORD_EXEC)
 # changes summary. Kept here (not in pages/autostart.py) so pending.py
 # can render entries even if the page hasn't been built yet.
 KEYWORD_LABELS: dict[str, str] = {
-    config.KEYWORD_EXEC_ONCE: "Once at startup",
-    config.KEYWORD_EXEC: "On every reload",
+    config.KEYWORD_EXEC_ONCE: N_("Once at startup"),
+    config.KEYWORD_EXEC: N_("On every reload"),
 }
 
 

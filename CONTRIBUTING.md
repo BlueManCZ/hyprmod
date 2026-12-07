@@ -36,6 +36,24 @@ uv run pytest tests/ -v
 
 All four must pass before your PR can be merged. Run them before every push, not just once at the end. Don't lean on CI to catch formatting, lint, or type errors after the fact.
 
+## Translations
+
+User-facing strings use `_()`, `N_()`, `ngettext()`, `pgettext()`, and
+`npgettext()` from `hyprmod.i18n`. When you add, change, or remove a string,
+regenerate the template:
+
+```bash
+git ls-files 'hyprmod/*.py' | xgettext --language=Python --from-code=UTF-8 \
+  --package-name=hyprmod \
+  --msgid-bugs-address=https://github.com/BlueManCZ/hyprmod/issues \
+  --copyright-holder=BlueManCZ \
+  --keyword=_ --keyword=N_ --keyword=ngettext:1,2 \
+  --keyword=pgettext:1c,2 --keyword=npgettext:1c,2,3 \
+  -f - -o po/hyprmod.pot
+```
+
+Commit the updated `po/hyprmod.pot` with your change.
+
 For UI changes, also run `uv run hyprmod` against a live Hyprland and exercise the page you touched. Whole classes of bug (empty dialogs, stale state on first render, exceptions escaping GTK callbacks) only surface at runtime, and the checks above will not catch them. In the PR, say what you verified by hand.
 
 New pure logic under `core/` should ship with tests in `tests/`, following the existing class-based style. GTK page and widget code does not need unit tests.

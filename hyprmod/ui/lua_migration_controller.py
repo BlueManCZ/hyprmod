@@ -15,6 +15,7 @@ from gi.repository import Adw, Gio, GLib
 from hyprland_config import ConversionResult
 
 from hyprmod.core import config
+from hyprmod.i18n import _, ngettext
 from hyprmod.ui import ShowToast
 from hyprmod.ui.lua_migration_banner import LuaMigrationBanner
 from hyprmod.ui.lua_migration_dialog import LuaMigrationDialog
@@ -129,17 +130,24 @@ class LuaMigrationController:
         if result.errors:
             shown = result.errors[:3]
             more = len(result.errors) - len(shown)
-            message = "Migration finished with errors: " + "; ".join(shown)
+            message = _("Migration finished with errors: {errors}").format(errors="; ".join(shown))
             if more > 0:
-                message += f" (+{more} more)"
+                message += _(" (+{count} more)").format(count=more)
             self._show_toast(message, copy=True)
         elif result.skipped:
             self._show_toast(
-                f"Skipped {len(result.skipped)} existing .lua "
-                "(toggle 'Overwrite' to write them too)."
+                _(
+                    "Skipped {count} existing .lua files (toggle 'Overwrite' to write them too)."
+                ).format(count=len(result.skipped))
             )
         else:
-            self._show_toast(f"Wrote {len(result.written)} Lua file(s).")
+            self._show_toast(
+                ngettext(
+                    "Wrote 1 Lua file.",
+                    "Wrote {n} Lua files.",
+                    len(result.written),
+                ).format(n=len(result.written))
+            )
 
         # A clean run produced ``.lua`` files. A compositor on the ``.conf``
         # parser keeps it until the next login, since the config language is
@@ -173,30 +181,34 @@ class LuaMigrationController:
     def _show_restart_notice(self) -> None:
         """Tell the user a logout/login is needed for the new Lua config to take over."""
         dialog = Adw.AlertDialog(
-            heading="Lua migration complete",
+            heading=_("Lua migration complete"),
             body=(
-                "Hyprland is still running with your existing hyprland.conf — "
-                "the config language is fixed at compositor startup, so the new "
-                "hyprland.lua won't take over until you log out and log back in.\n\n"
-                "Until then, live-preview changes in HyprMod still go through "
-                "the .conf path and may behave inconsistently with the new "
-                ".lua files on disk."
+                _(
+                    "Hyprland is still running with your existing hyprland.conf - "
+                    "the config language is fixed at compositor startup, so the new "
+                    "hyprland.lua won't take over until you log out and log back in.\n\n"
+                    "Until then, live-preview changes in HyprMod still go through "
+                    "the .conf path and may behave inconsistently with the new "
+                    ".lua files on disk."
+                )
             ),
         )
-        dialog.add_response("ok", "Got it")
+        dialog.add_response("ok", _("Got it"))
         dialog.set_default_response("ok")
         dialog.present(self._window)
 
     def _show_recovered_notice(self) -> None:
         """Confirm the recovery, then rebuild the window on the migrated config."""
         dialog = Adw.AlertDialog(
-            heading="Configuration recovered",
+            heading=_("Configuration recovered"),
             body=(
-                "hyprland.lua now holds your migrated configuration. HyprMod "
-                "reloads Hyprland and reopens to pick it up."
+                _(
+                    "hyprland.lua now holds your migrated configuration. HyprMod "
+                    "reloads Hyprland and reopens to pick it up."
+                )
             ),
         )
-        dialog.add_response("ok", "Reload")
+        dialog.add_response("ok", _("Reload"))
         dialog.set_default_response("ok")
         # Deferred so the dialog finishes closing before its window goes.
         dialog.connect("response", lambda *_: GLib.idle_add(self._rebuild_window))
