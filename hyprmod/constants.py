@@ -15,3 +15,7 @@ and the GSettings schema.
 # as ``class`` for our window (used by :func:`matches_hyprmod` to gate
 # self-targeting window rules behind a confirmation dialog).
 APPLICATION_ID: str = "io.github.bluemancz.hyprmod"
+
+# ``metadata_campaign`` tags a sponsorship in GitHub's transaction export
+# as coming from the app. The README links carry ``hyprmod_readme`` instead.
+SPONSOR_URL: str = "https://github.com/sponsors/BlueManCZ?metadata_campaign=hyprmod_app"
