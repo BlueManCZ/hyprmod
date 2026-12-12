@@ -9,6 +9,7 @@ from hyprland_config import Rule, coerce_config_value
 from hyprland_socket import HyprlandError
 from hyprland_state import ANIM_LOOKUP, HyprlandState
 
+from hyprmod.constants import SPONSOR_URL
 from hyprmod.core import config, profiles, schema
 from hyprmod.core.bug_report import build_bug_report_url
 from hyprmod.core.plugins import parse_plugin_options, serialize
@@ -243,6 +244,10 @@ class HyprModWindow(Adw.ApplicationWindow):
         report_action.connect("activate", self._on_report_bug)
         self.add_action(report_action)
 
+        support_action = Gio.SimpleAction.new("support-hyprmod", None)
+        support_action.connect("activate", self._on_support_hyprmod)
+        self.add_action(support_action)
+
         # Lua migration: owns its banner, action, dialog, completion flow.
         self._lua_migration = LuaMigrationController(
             self,
@@ -473,6 +478,7 @@ class HyprModWindow(Adw.ApplicationWindow):
         help_section = Gio.Menu()
         help_section.append("Keyboard Shortcuts", "win.show-help-overlay")
         help_section.append("Report a bug", "win.report-bug")
+        help_section.append("Support HyprMod ♥", "win.support-hyprmod")
         help_section.append("About HyprMod", "win.show-about")
         menu.append_section(None, help_section)
 
@@ -852,6 +858,10 @@ class HyprModWindow(Adw.ApplicationWindow):
     def _on_report_bug(self, *_args):
         """Open a prefilled GitHub issue in the browser (Help → Report a bug)."""
         self._open_bug_report()
+
+    def _on_support_hyprmod(self, *_args):
+        """Open the sponsorship page in the browser (Help → Support HyprMod)."""
+        Gtk.UriLauncher.new(SPONSOR_URL).launch(self, None, None)
 
     # -- Search --
 

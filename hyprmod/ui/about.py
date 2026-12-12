@@ -9,7 +9,7 @@ menu on every page header.
 from gi.repository import Adw, Gtk
 from hyprland_schema import HYPRLAND_VERSION
 
-from hyprmod.constants import APPLICATION_ID
+from hyprmod.constants import APPLICATION_ID, SPONSOR_URL
 from hyprmod.core.bug_report import REPO_URL, build_bug_report_url, hyprmod_version
 
 APPLICATION_NAME = "HyprMod"
@@ -57,7 +57,7 @@ def build_about_dialog(running_hyprland_version: str | None = None) -> Adw.About
     # the version/config-language block (no second-class blank-issue path).
     issue_url = build_bug_report_url(running_hyprland_version=running_hyprland_version)
 
-    return Adw.AboutDialog(
+    dialog = Adw.AboutDialog(
         application_name=APPLICATION_NAME,
         application_icon=APPLICATION_ID,
         version=version,
@@ -70,3 +70,5 @@ def build_about_dialog(running_hyprland_version: str | None = None) -> Adw.About
         website=REPO_URL,
         issue_url=issue_url,
     )
+    dialog.add_link("Sponsor on GitHub", SPONSOR_URL)
+    return dialog

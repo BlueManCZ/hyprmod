@@ -6,6 +6,7 @@ A native GTK4/libadwaita settings app for [Hyprland](https://hyprland.org) — t
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![AUR](https://img.shields.io/aur/version/hyprmod?label=AUR)](https://aur.archlinux.org/packages/hyprmod)
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/BlueManCZ?metadata_campaign=hyprmod_readme)
 
 <p>
   <img src="data/screenshots/monitors.png" width="49%" alt="Monitor configuration page with a multi-monitor layout preview">
@@ -236,6 +237,12 @@ Running from a checkout? See [CONTRIBUTING.md](CONTRIBUTING.md).
 - Plugin manager (`hyprpm`)
 
 **Out of scope** — Wi-Fi, Bluetooth, printing, default apps, and GTK theming belong in a desktop control center, not a Hyprland settings app. See [#15](https://github.com/BlueManCZ/hyprmod/issues/15) for the reasoning.
+
+## 💖 Support HyprMod
+
+HyprMod is free and open source. If it makes your Hyprland setup easier, you can support its development through [GitHub Sponsors](https://github.com/sponsors/BlueManCZ?metadata_campaign=hyprmod_readme). Donations help fund new features, bug fixes, maintenance, and compatibility with new Hyprland releases.
+
+Sponsoring is entirely optional. Starring the repo, reporting bugs, and telling others about HyprMod help too. Thank you! ❤️
 
 ## 🤝 Contributing
 
