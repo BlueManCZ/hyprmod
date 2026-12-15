@@ -1,10 +1,12 @@
 # Nix — maintenance guide
 
-> **nixpkgs status** — this is a temporary in-repo flake until
-> [NixOS/nixpkgs#505419](https://github.com/NixOS/nixpkgs/pull/505419) lands.
-> Once that PR merges, the five inline `hyprland-*` derivations can be replaced
-> with upstream nixpkgs attrs and this flake can be thinned to a re-export or
-> removed entirely.
+> **nixpkgs status**: hyprmod has been in nixpkgs since
+> [NixOS/nixpkgs#505419](https://github.com/NixOS/nixpkgs/pull/505419) merged,
+> but the package there lags behind releases (0.4.0 as of December 2026), so
+> this flake remains the way to get the current version. Once nixpkgs keeps
+> pace, the five inline `hyprland-*` derivations can be replaced with upstream
+> nixpkgs attrs and this flake can be thinned to a re-export or removed
+> entirely.
 
 For installation and usage instructions see the [README](README.md#-nix--nixos-1).
 
