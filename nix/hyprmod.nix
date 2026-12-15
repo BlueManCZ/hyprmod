@@ -12,9 +12,10 @@
 , wrapGAppsHook4
 }:
 
-# Inline derivations for the five Python deps that are not yet in nixpkgs.
-# Track https://github.com/NixOS/nixpkgs/pull/505419 — once merged, these
-# can be removed and the dependencies replaced with the upstream nixpkgs attrs.
+# Inline derivations for the five Python deps. nixpkgs has carried them since
+# https://github.com/NixOS/nixpkgs/pull/505419, but its versions trail the
+# floors in pyproject.toml. Once they keep pace, these can be removed and the
+# dependencies replaced with the upstream nixpkgs attrs.
 # Last updated for hyprmod v0.6.0.
 
 let
