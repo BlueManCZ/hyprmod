@@ -59,6 +59,15 @@ _EXTRA_FIELDS = (
     "mirror_of",
 )
 
+# DRM connector types of panels wired into the machine itself (laptop, tablet).
+_BUILTIN_CONNECTOR_PREFIXES = ("eDP-", "LVDS-", "DSI-")
+
+
+def builtin_display_disabled(monitors: list[MonitorState]) -> bool:
+    """A disabled built-in panel stays off at startup even with nothing else
+    plugged in, which leaves the machine with a black screen."""
+    return any(m.disabled and m.name.startswith(_BUILTIN_CONNECTOR_PREFIXES) for m in monitors)
+
 
 class MonitorsPage(SectionPage):
     """Builds the monitor management page."""
@@ -96,6 +105,7 @@ class MonitorsPage(SectionPage):
         self._preview: MonitorLayoutPreview | None = None
         self._drag_hint: Gtk.Label | None = None
         self._gap_banner: Adw.Banner | None = None
+        self._builtin_off_banner: Adw.Banner | None = None
         self._confirm: ConfirmController | None = None
         self._applying = False
         self._resync_timer = Timer()
@@ -308,6 +318,7 @@ class MonitorsPage(SectionPage):
         self._preview = None
         self._drag_hint = None
         self._gap_banner = None
+        self._builtin_off_banner = None
         self._switch = None
 
         if not self._monitors:
@@ -351,6 +362,16 @@ class MonitorsPage(SectionPage):
             gap_frame.set_child(self._gap_banner)
             self._content_box.append(gap_frame)
             self._update_gap_warning()
+
+        self._builtin_off_banner = Adw.Banner(
+            title="The built-in display is off. It stays off at startup, so without "
+            "another monitor connected the screen will be black.",
+        )
+        builtin_off_frame = Gtk.Frame()
+        builtin_off_frame.add_css_class("gap-banner-frame")
+        builtin_off_frame.set_child(self._builtin_off_banner)
+        self._content_box.append(builtin_off_frame)
+        self._update_builtin_off_warning()
 
         # Preset dropdown
         self._switch = ProjectionPresetSwitch(
@@ -409,11 +430,16 @@ class MonitorsPage(SectionPage):
                 self._remember_active_preset()
         self._notify_dirty()
         self._update_gap_warning()
+        self._update_builtin_off_warning()
         self._update_preview_draggable()
 
     def _update_gap_warning(self):
         if self._gap_banner is not None:
             self._gap_banner.set_revealed(not all_monitors_connected(self._monitors))
+
+    def _update_builtin_off_warning(self):
+        if self._builtin_off_banner is not None:
+            self._builtin_off_banner.set_revealed(builtin_display_disabled(self._monitors))
 
     def _update_preview_draggable(self):
         if self._preview is not None:

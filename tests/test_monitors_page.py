@@ -8,7 +8,7 @@ from hyprland_monitors import MonitorState
 from hyprland_monitors.monitors import lines_from_monitors
 
 from hyprmod.core import config
-from hyprmod.pages.monitors.page import MonitorsPage
+from hyprmod.pages.monitors.page import MonitorsPage, builtin_display_disabled
 
 
 def _make_monitor(name: str, description: str = "") -> MonitorState:
@@ -245,3 +245,21 @@ class TestColorProfile:
         page._apply_change_for_card(page._monitors[0], {"icc": "/profiles/a,b.icc"})
         assert page._monitors[0].icc is None
         page._window.show_toast.assert_called_once()
+
+
+class TestBuiltinDisplayDisabled:
+    @pytest.mark.parametrize("name", ["eDP-1", "LVDS-1", "DSI-1"])
+    def test_disabled_builtin_panel(self, name):
+        builtin = _make_monitor(name)
+        builtin.disabled = True
+        assert builtin_display_disabled([builtin, _make_monitor("HDMI-A-1")])
+
+    def test_enabled_builtin_panel(self):
+        external = _make_monitor("HDMI-A-1")
+        external.disabled = True
+        assert not builtin_display_disabled([_make_monitor("eDP-1"), external])
+
+    def test_disabled_external_only(self):
+        external = _make_monitor("DP-2")
+        external.disabled = True
+        assert not builtin_display_disabled([_make_monitor("DP-1"), external])
