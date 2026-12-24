@@ -5,19 +5,18 @@ All notable changes to HyprMod will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-24
 
 ### Added
 
 - Internationalization infrastructure based on GNU gettext (`i18n.py` and `.mo` compilation in the build hook).
-- Mirror preset on the Monitors page: turns every monitor on and has the others mirror the focused one (#90)
+- Projection presets on the Monitors page when more than one monitor is connected: extend the desktop, mirror the focused monitor on the others, or show only on one display. Each preset remembers the changes you make to its layout (#90, #98)
 - Color Profile row on the Monitors page: pick an ICC profile (`.icc` or `.icm`) for a monitor. The profile is written on save and takes effect when Hyprland reloads the config, because Hyprland cannot remove a profile that was applied live. While a profile is set, the Color Management and HDR rows are greyed out, since Hyprland ignores them. Requires hyprland-monitors 0.10.0 (https://github.com/BlueManCZ/hyprmod/discussions/93)
 - "Support HyprMod" entry in the main menu and a "Sponsor on GitHub" link in the About dialog, both opening the project's GitHub Sponsors page (#125)
 - Warning banner on the Monitors page while HyprMod keeps a built-in display (eDP, LVDS, DSI) turned off: it stays off at startup, so booting without another monitor leaves a black screen (#127)
 
 ### Changed
 
-- The projection preset dropdown is hidden when only one monitor is connected, and its "no preset" entry is labelled "Custom" instead of "-" (#90)
 - Every monitor card has an Advanced expander now that it always holds the Color Profile row. With a single monitor and no HDR, 10-bit or VRR support, "Identify by description" used to sit in the main group instead (https://github.com/BlueManCZ/hyprmod/discussions/93)
 - The Keep/Revert countdown on the Monitors page starts only for changes that reach Hyprland, and a revert returns to the last state that needed no confirmation (https://github.com/BlueManCZ/hyprmod/discussions/93)
 - A bug report opened from an error toast is titled with what failed, such as "Failed to set input:accel_profile", followed by the error. The title used to hold only the error text, so reports of different failures could share one title (#122)
@@ -25,10 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Starting without a Lua interpreter shows a screen that says Lua is not installed and how to get it. It used to say the config needed fixing and offered to report a bug. The installer now warns about a missing interpreter too. Requires hyprland-config 0.9.22 (#131)
-- The screen for a config that can't be read shows the error for an unfinished Lua file. It was left blank because of the `<eof>` in the message.
+- The screen for a config that can't be read shows the error for an unfinished Lua file. It was left blank because of the `<eof>` in the message (#133)
 - A monitor change that Hyprland rejects shows an error, and the page returns to the layout from before the change. It used to look applied (#132)
 - The Monitors page keeps working after a failed discard. It ignored every further edit until HyprMod was restarted (#132)
-- Undo and redo on the Monitors page bring the projection preset back along with the layout, so the dropdown no longer keeps showing the preset that was undone (#90)
 - The Mirror dropdown keeps its target after a mirror is applied. Hyprland reports the target as a monitor ID, which replaced the connector name on the next read from the compositor, so the dropdown fell back to "None" and the line to save pointed at `0`. Requires hyprland-monitors 0.9.2 and hyprland-state 0.4.9 (https://github.com/BlueManCZ/hyprland-monitors/pull/6)
 
 ## [0.6.0] - 2026-11-14
@@ -195,6 +193,7 @@ Initial release.
 - Automatic migration of deprecated Hyprland syntax on save
 - Desktop integration: application icon, `.desktop` file, and AppStream metainfo
 
+[0.7.0]: https://github.com/BlueManCZ/hyprmod/releases/tag/v0.7.0
 [0.6.0]: https://github.com/BlueManCZ/hyprmod/releases/tag/v0.6.0
 [0.5.0]: https://github.com/BlueManCZ/hyprmod/releases/tag/v0.5.0
 [0.4.0]: https://github.com/BlueManCZ/hyprmod/releases/tag/v0.4.0
