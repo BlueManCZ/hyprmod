@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 from hyprland_monitors import MonitorState
 from hyprland_monitors.monitors import lines_from_monitors
+from hyprland_socket import HyprlandError
 
 from hyprmod.core import config
 from hyprmod.pages.monitors.page import MonitorsPage, builtin_display_disabled
@@ -245,6 +246,53 @@ class TestColorProfile:
         page._apply_change_for_card(page._monitors[0], {"icc": "/profiles/a,b.icc"})
         assert page._monitors[0].icc is None
         page._window.show_toast.assert_called_once()
+
+
+class TestHyprlandRefusesMonitors:
+    """``monitors.apply`` returns False for a rejected line and raises when IPC fails."""
+
+    @pytest.fixture(params=[{"return_value": False}, {"side_effect": HyprlandError("gone")}])
+    def refusal(self, request):
+        return request.param
+
+    @pytest.fixture
+    def page(self, page_with_monitors):
+        return page_with_monitors(
+            "monitor = DP-1, 1920x1080@60.00Hz, 0x0, 1\n",
+            [[_make_monitor("DP-1", "Acme Pixel 5000")]],
+        )
+
+    def test_edit_is_undone_and_reported(self, page, refusal):
+        sent = []
+        page._window.hypr.monitors.apply.configure_mock(**refusal)
+        apply = page._window.hypr.monitors.apply
+        page._window.hypr.monitors.apply = lambda monitors: (
+            sent.append(monitors[0].transform),
+            apply(monitors),
+        )[1]
+        page._apply_change_for_card(page._monitors[0], {"transform": 1})
+        page._window.show_bug_toast.assert_called_once()
+        assert page.is_dirty() is False
+        # The previous layout is sent again in case part of the rejected one stuck.
+        assert sent == [1, 0]
+
+    def test_failed_discard_keeps_the_edit_and_the_page_usable(self, page, refusal):
+        page._apply_change_for_card(page._monitors[0], {"transform": 1})
+        page._window.hypr.monitors.apply.configure_mock(**refusal)
+        page.discard()
+        page._window.show_bug_toast.assert_called_once()
+        assert page._monitors[0].transform == 1
+
+        page._window.hypr.monitors.apply.configure_mock(return_value=True, side_effect=None)
+        page._apply_change_for_card(page._monitors[0], {"transform": 2})
+        assert page._monitors[0].transform == 2
+
+    def test_failed_revert_does_not_keep_the_unconfirmed_layout(self, page, refusal):
+        page._apply_change_for_card(page._monitors[0], {"transform": 1})
+        page._window.hypr.monitors.apply.configure_mock(**refusal)
+        page._revert_monitors()
+        page._window.show_bug_toast.assert_called_once()
+        assert page.is_dirty() is False
 
 
 class TestBuiltinDisplayDisabled:

@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A monitor change that Hyprland rejects shows an error, and the page returns to the layout from before the change. It used to look applied (#132)
+- The Monitors page keeps working after a failed discard. It ignored every further edit until HyprMod was restarted (#132)
 - Undo and redo on the Monitors page bring the projection preset back along with the layout, so the dropdown no longer keeps showing the preset that was undone (#90)
 - The Mirror dropdown keeps its target after a mirror is applied. Hyprland reports the target as a monitor ID, which replaced the connector name on the next read from the compositor, so the dropdown fell back to "None" and the line to save pointed at `0`. Requires hyprland-monitors 0.9.2 and hyprland-state 0.4.9 (https://github.com/BlueManCZ/hyprland-monitors/pull/6)
 
