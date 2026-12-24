@@ -65,7 +65,7 @@ hyprmod profile previous        # cycle to the previous one (alias: prev)
 
 > HyprMod is in active development and not yet packaged for most distributions.
 
-Requires Python 3.12+, GTK4, and libadwaita.
+Requires Python 3.12+, GTK4, and libadwaita. Reading a Lua Hyprland config (`hyprland.lua`) also requires the Lua interpreter, usually packaged as `lua` or `lua5.4`.
 
 The one-line installer works on any distribution.
 

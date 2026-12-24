@@ -61,7 +61,7 @@ class HyprModApp(Adw.Application):
                 # an empty window over a swallowed traceback.
                 for window in set(self.get_windows()) - existing:
                     window.destroy()
-                self._show_config_error(str(exc))
+                self._show_config_error(exc)
                 return
         self._dismiss_config_error()
 
@@ -84,13 +84,13 @@ class HyprModApp(Adw.Application):
 
         win.present()
 
-    def _show_config_error(self, message: str) -> None:
+    def _show_config_error(self, error: OSError | ParseError) -> None:
         """Put the config-error window up in place of the main window.
 
         Built before the previous one goes so the app never drops to zero
         windows, which would quit it mid-retry.
         """
-        error_window = build_config_error_window(self, message=message, on_retry=self.activate)
+        error_window = build_config_error_window(self, error=error, on_retry=self.activate)
         self._dismiss_config_error()
         self._config_error_window = error_window
         error_window.present()

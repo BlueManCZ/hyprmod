@@ -40,6 +40,14 @@ done
 err() { printf '%s\n' "$*" >&2; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# Same names hyprland-config looks for.
+have_lua() {
+    for lua in "${HYPRLAND_CONFIG_LUA:-lua}" lua5.5 lua5.4 lua5.3 lua5.2; do
+        if have "$lua"; then return 0; fi
+    done
+    return 1
+}
+
 bootstrap_uv() {
     err "Neither 'uv' nor 'pipx' is available."
     # Use /dev/tty so prompts work when this script is invoked via curl|sh.
@@ -106,6 +114,12 @@ do_install() {
 
     echo '>> Registering desktop entry and icon...'
     hyprmod --install
+
+    if ! have_lua; then
+        err
+        err 'Warning: no Lua interpreter found. HyprMod needs one to read hyprland.lua.'
+        err "Install it with your package manager (usually 'lua' or 'lua5.4')."
+    fi
 
     echo
     echo '>> Done. Launch HyprMod from your app menu or run: hyprmod'

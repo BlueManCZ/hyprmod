@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Starting without a Lua interpreter shows a screen that says Lua is not installed and how to get it. It used to say the config needed fixing and offered to report a bug. The installer now warns about a missing interpreter too. Requires hyprland-config 0.9.22 (#131)
 - The screen for a config that can't be read shows the error for an unfinished Lua file. It was left blank because of the `<eof>` in the message.
 - A monitor change that Hyprland rejects shows an error, and the page returns to the layout from before the change. It used to look applied (#132)
 - The Monitors page keeps working after a failed discard. It ignored every further edit until HyprMod was restarted (#132)
