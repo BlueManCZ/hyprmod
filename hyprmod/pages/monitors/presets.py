@@ -92,6 +92,17 @@ class PresetStore:
             layout[m.name] = snapshot
         self.layouts[key] = layout
 
+    def remembered(self, key: str, monitors: list[MonitorState]) -> Layout | None:
+        """Layout stored for *key*, if it was stored for the same connectors.
+
+        With a different set it would leave new monitors as they are, or mirror
+        one that is gone.
+        """
+        layout = self.layouts.get(key)
+        if layout is None or layout.keys() != {m.name for m in monitors}:
+            return None
+        return layout
+
 
 # Monitor layout presets
 
@@ -152,7 +163,9 @@ def matches_preset(key: str, monitors: list[MonitorState]) -> bool:
         return all(not m.disabled and not m.mirror_of for m in monitors)
     if action == "mirror":
         sources = [m for m in monitors if not m.mirror_of]
-        return len(sources) == 1 and all(not m.disabled for m in monitors)
+        return len(sources) == 1 and all(
+            not m.disabled and (m is sources[0] or m.mirror_of == sources[0].name) for m in monitors
+        )
     return True
 
 

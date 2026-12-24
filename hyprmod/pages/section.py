@@ -100,11 +100,11 @@ class SectionPage(ABC):
 
         The "new" snapshot is captured only after the key check passes, so
         subclasses with expensive snapshots (deep copies, etc.) don't pay
-        when nothing changed.
+        when nothing changed. The "before" snapshot is yielded.
         """
         old = self._capture_undo()
         old_key = self._undo_key()
-        yield
+        yield old
         if self._push_undo is None:
             return
         if old_key is not None and self._undo_key() == old_key:

@@ -66,6 +66,11 @@ class TestMatchesPreset:
             "mirror", [_monitor("DP-1"), _monitor("DP-2", mirror_of="DP-1", disabled=True)]
         )
 
+    def test_mirror_of_a_disconnected_monitor_does_not_match(self):
+        assert not matches_preset(
+            "mirror", [_monitor("DP-1"), _monitor("eDP-1", mirror_of="HDMI-A-1")]
+        )
+
     def test_no_preset_matches_anything(self):
         assert matches_preset(NO_PRESET, [_monitor("DP-1", disabled=True)])
 
@@ -170,6 +175,53 @@ class TestPageWiring:
         page._on_preset_selected("mirror")
         page._on_preset_selected("extend")
         assert all(m.mirror_of is None for m in page._monitors)
+
+    def test_mirror_remembered_for_another_monitor_uses_the_connected_one(self):
+        page = _page([_monitor("HDMI-A-1", focused=True), _monitor("eDP-1", x=1920)])
+        page._on_preset_selected("mirror")
+        page._on_confirmed()
+        page._on_preset_selected("extend")
+
+        page = _page([_monitor("DP-3", focused=True), _monitor("eDP-1", x=1920)])
+        page._on_preset_selected("mirror")
+        assert [m.mirror_of for m in page._monitors] == [None, "DP-3"]
+
+    def test_only_turns_off_a_monitor_connected_since_it_was_remembered(self):
+        page = _page([_monitor("DP-1"), _monitor("DP-2", x=1920)])
+        page._on_preset_selected("only:DP-1")
+        page._on_confirmed()
+        page._on_preset_selected("extend")
+
+        page = _page([_monitor("DP-1"), _monitor("DP-2", x=1920), _monitor("DP-3", x=3840)])
+        page._on_preset_selected("only:DP-1")
+        assert [m.disabled for m in page._monitors] == [False, True, True]
+
+    def test_remembered_layout_is_restored_for_the_same_monitors(self):
+        page = _page([_monitor("DP-1", x=1920, y=300), _monitor("DP-2")])
+        page._on_preset_selected("extend")
+        page._on_preset_selected("mirror")
+        page._on_confirmed()
+        page._monitors[0].x = page._monitors[0].y = 0
+        page._on_preset_selected("extend")
+        assert (page._monitors[0].x, page._monitors[0].y) == (1920, 300)
+
+    def test_profile_switch_drops_a_preset_that_no_longer_matches(self):
+        monitors = [_monitor("DP-1"), _monitor("DP-2", x=1920)]
+        page = _page(monitors)
+        page._on_preset_selected("extend")
+        monitors[1].disabled = True
+        page.reload_from_saved()
+        assert (page._active_preset, page._confirmed_preset) == (NO_PRESET, NO_PRESET)
+
+    def test_rejected_preset_restores_the_previous_one(self):
+        entries: list[MonitorsUndoEntry] = []
+        page = _page([_monitor("DP-1"), _monitor("DP-2", x=1920)], push_undo=entries.append)
+        page._on_preset_selected("extend")
+        cast(MagicMock, page._window.hypr.monitors.apply).return_value = False
+        page._on_preset_selected("only:DP-1")
+        assert (page._active_preset, page._confirmed_preset) == ("extend", "extend")
+        assert not page._monitors[1].disabled
+        assert entries == []
 
     def test_broken_outgoing_layout_is_not_remembered(self):
         page = _page([_monitor("DP-1"), _monitor("DP-2", x=1920)])

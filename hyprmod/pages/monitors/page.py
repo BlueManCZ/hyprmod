@@ -2,6 +2,7 @@
 
 import copy
 from collections.abc import Iterator
+from contextlib import suppress
 
 from gi.repository import Adw, Gtk
 from hyprland_monitors import get_monitor_capabilities
@@ -178,6 +179,12 @@ class MonitorsPage(SectionPage):
 
     def restore_snapshot(self, monitor_copies, owned_names, preset):
         """Restore monitors state from an undo/redo snapshot."""
+        before = self._capture_undo()
+        self._load_snapshot(monitor_copies, owned_names, preset)
+        self._commit_to_hyprland(before)
+
+    def _load_snapshot(self, monitor_copies, owned_names, preset):
+        """Put a ``_capture_undo`` snapshot into the page without applying it."""
         by_name = {m.name: m for m in monitor_copies}
         for mon in self._monitors:
             saved = by_name.get(mon.name)
@@ -185,7 +192,6 @@ class MonitorsPage(SectionPage):
                 self._copy_editable_fields(saved, mon)
         self._ownership.restore(owned_names)
         self._select_preset(preset)
-        self._commit_to_hyprland()
 
     # -- Data loading --
 
@@ -193,12 +199,7 @@ class MonitorsPage(SectionPage):
         """React to library state changes (e.g. after sync for profile activation)."""
         if category != "monitors" or self._applying:
             return
-        self._resync_timer.cancel()
-        self._reload_monitors()
-        self._save_snapshot()
-        self._save_confirmed_snapshot()
-        if self._content_box is not None:
-            self._rebuild()
+        self.reload_from_saved()
 
     def _reload_monitors(self, saved_sections=None):
         """Fetch monitors from IPC, snap scales, and merge saved config."""
@@ -570,9 +571,9 @@ class MonitorsPage(SectionPage):
                 "Hyprland can't use a color profile with a comma in its path", timeout=3
             )
             return
-        with self._undo_track():
+        with self._undo_track() as before:
             self._mutate_monitor_state(mon, new_vals)
-            self._commit_to_hyprland()
+            self._commit_to_hyprland(before)
 
     def _on_preset_selected(self, key: str) -> None:
         if self._applying:
@@ -582,7 +583,7 @@ class MonitorsPage(SectionPage):
         if not self.is_confirm_pending() and matches_preset(self._active_preset, self._monitors):
             self._presets.remember(self._active_preset, self._monitors, self._RESTORABLE_FIELDS)
         # Tracked from before the key changes, so undo brings the outgoing preset back.
-        with self._undo_track():
+        with self._undo_track() as before:
             self._active_preset = self._presets.active = key
             self._presets.save()
 
@@ -591,13 +592,14 @@ class MonitorsPage(SectionPage):
                 self._confirmed_preset = key
                 return
 
-            saved = self._presets.layouts.get(key)
+            saved = self._presets.remembered(key, self._monitors)
             if saved is not None:
                 self._apply_preset(
                     {
                         name: {k: v for k, v in fields.items() if k in self._RESTORABLE_FIELDS}
                         for name, fields in saved.items()
                     },
+                    before,
                     restore=True,
                 )
             elif not matches_preset(key, self._monitors):
@@ -605,10 +607,10 @@ class MonitorsPage(SectionPage):
                 # Use restore=True for the extend preset to avoid hyprland `auto` positioning
                 # when a neighbour monitor is an island
                 _restore = key == "extend"
-                self._apply_preset(default_layout(key, self._monitors), restore=_restore)
+                self._apply_preset(default_layout(key, self._monitors), before, restore=_restore)
         # No confirm countdown means nothing changed or the result matches disk.
         if not self.is_confirm_pending():
-            self._confirmed_preset = key
+            self._confirmed_preset = self._active_preset
 
     def _select_preset(self, key: str) -> None:
         """Make *key* the active preset without applying its layout."""
@@ -619,7 +621,7 @@ class MonitorsPage(SectionPage):
         if self._switch is not None:
             self._switch.set_active(key)
 
-    def _apply_preset(self, new_vals: Layout, restore: bool = False) -> None:
+    def _apply_preset(self, new_vals: Layout, before, restore: bool = False) -> None:
         """Apply a preset layout.
         restore=False: Use the default values of a preset.
         restore=True: Use an already saved layout.
@@ -647,27 +649,41 @@ class MonitorsPage(SectionPage):
                     setattr(mon, k, v)
             else:
                 self._mutate_monitor_state(mon, val)
-        self._commit_to_hyprland()
+        self._commit_to_hyprland(before)
 
-    def _commit_to_hyprland(self):
-        """Send all monitors to Hyprland, push to UI."""
+    def _send_monitors(self, monitors: list[MonitorState], error_prefix: str) -> bool:
+        """Apply *monitors* live, with a toast when Hyprland doesn't take them."""
+
+        def send():
+            # A rejected line is reported through the return value, not raised.
+            if not self._window.hypr.monitors.apply(monitors):
+                raise HyprlandError("Hyprland rejected the monitor configuration")
+
+        return try_with_toast(self._window.show_bug_toast, error_prefix, send, catch=HyprlandError)
+
+    def _commit_to_hyprland(self, before) -> bool:
+        """Send all monitors to Hyprland, push to UI.
+
+        If Hyprland refuses them, the page goes back to *before*, a
+        ``_capture_undo`` snapshot from ahead of the change.
+        """
         self._applying = True
         try:
-            success = try_with_toast(
-                self._window.show_bug_toast,
-                "Monitor config failed",
-                lambda: self._window.hypr.monitors.apply(self._monitors),
-                catch=HyprlandError,
-            )
+            success = self._send_monitors(self._monitors, "Monitor config failed")
+            if not success:
+                self._load_snapshot(*before)
+                # Lines ahead of the rejected one may have taken effect, such as
+                # turning off the only display that was on.
+                with suppress(HyprlandError):
+                    self._window.hypr.monitors.apply(self._monitors)
 
-            if success:
-                self._push_to_ui()
+            self._push_to_ui()
 
-                # Notify the state tracking system that updates occurred
-                # (e.g., triggers confirm banner)
-                self._on_monitors_changed()
-                self._schedule_resync()
-
+            # Notify the state tracking system that updates occurred
+            # (e.g., triggers confirm banner)
+            self._on_monitors_changed()
+            self._schedule_resync()
+            return success
         finally:
             self._applying = False
 
@@ -678,17 +694,17 @@ class MonitorsPage(SectionPage):
         if baseline is None:
             self._remove_monitor(mon)
             return
-        with self._undo_track():
+        with self._undo_track() as before:
             self._copy_editable_fields(baseline, mon)
             self._ownership.discard(mon.name)
-            self._commit_to_hyprland()
+            self._commit_to_hyprland(before)
 
     def _remove_monitor(self, mon: MonitorState):
         """Remove a monitor from HyprMod management."""
-        with self._undo_track():
+        with self._undo_track() as before:
             self._ownership.disown(mon.name)
             self._apply_monitor_fallback(mon)
-            self._commit_to_hyprland()
+            self._commit_to_hyprland(before)
 
     def _apply_monitor_fallback(self, mon: MonitorState):
         """Revert a monitor to user-config values (excluding HyprMod).
@@ -796,8 +812,10 @@ class MonitorsPage(SectionPage):
     def _on_preview_drag_end(self):
         idx = self._last_dragged_idx
         self._last_dragged_idx = -1
+        before = self._drag_undo_state
+        self._drag_undo_state = None
 
-        if 0 <= idx < len(self._monitors):
+        if before is not None and 0 <= idx < len(self._monitors):
             mon = self._monitors[idx]
             self._ownership.own(mon.name)
 
@@ -805,11 +823,8 @@ class MonitorsPage(SectionPage):
             # Hyprland respects the explicit numeric x,y coordinates from the drag.
             mon.position = None
             self._pin_auto_positions(mon)
-            self._commit_to_hyprland()
-
-        if self._drag_undo_state is not None:
-            self._push_undo_from(self._drag_undo_state)
-            self._drag_undo_state = None
+            if self._commit_to_hyprland(before):
+                self._push_undo_from(before)
 
     def _on_refresh(self, _button):
         self._resync_timer.cancel()
@@ -868,31 +883,32 @@ class MonitorsPage(SectionPage):
 
     def _remember_active_preset(self):
         """Store the current layout under the active preset once it has been accepted."""
-        if not matches_preset(self._active_preset, self._monitors):
-            # e.g. DP-1 turned back on under "only:DP-2": the layout is no longer that
-            # preset, so drop to "none" and keep the preset's last valid slot intact.
-            self._active_preset = self._presets.active = NO_PRESET
-            if self._switch is not None:
-                self._switch.set_active(NO_PRESET)
-        self._confirmed_preset = self._active_preset
+        self._drop_broken_preset()
         self._presets.remember(self._active_preset, self._monitors, self._RESTORABLE_FIELDS)
         self._presets.save()
+
+    def _drop_broken_preset(self):
+        """Fall back to "none" when the accepted layout is no longer the active preset.
+
+        E.g. DP-1 turned back on under "only:DP-2". The preset's last valid slot
+        stays intact.
+        """
+        if not matches_preset(self._active_preset, self._monitors):
+            self._select_preset(NO_PRESET)
+        self._confirmed_preset = self._active_preset
 
     def _revert_monitors(self):
         if not self._confirmed_monitors:
             return
         self._applying = True
         try:
-            self._window.hypr.monitors.apply(self._confirmed_monitors)
-        except HyprlandError as e:
-            self._applying = False
-            self._window.show_bug_toast(f"Monitor revert failed — {e}", timeout=5)
-            return
-        self._monitors = copy.deepcopy(self._confirmed_monitors)
-        self._snap_scales()
-        self._select_preset(self._confirmed_preset)
-        # Update in place — a full rebuild would collapse the Advanced expander.
-        try:
+            # Even if this fails the page returns to the confirmed layout, so the
+            # one the user didn't keep can't be saved.
+            self._send_monitors(self._confirmed_monitors, "Monitor revert failed")
+            self._monitors = copy.deepcopy(self._confirmed_monitors)
+            self._snap_scales()
+            self._select_preset(self._confirmed_preset)
+            # Update in place — a full rebuild would collapse the Advanced expander.
             self._push_to_ui()
         finally:
             self._applying = False
@@ -1031,20 +1047,17 @@ class MonitorsPage(SectionPage):
     def discard(self):
         if not self._saved_monitors or not self.is_dirty():
             return
-        self._ownership.discard_all()
-        self._pinned.clear()
         self._applying = True
         try:
-            self._window.hypr.monitors.apply(self._saved_monitors)
-        except HyprlandError as e:
-            self._window.show_bug_toast(f"Monitor discard failed — {e}", timeout=5)
-            return
-        self._monitors = copy.deepcopy(self._saved_monitors)
-        self._snap_scales()
-        self._save_confirmed_snapshot()
-        # Update in place — a full rebuild would collapse the Advanced expander
-        # and any other transient UI state (matches _revert_monitors behaviour).
-        try:
+            if not self._send_monitors(self._saved_monitors, "Monitor discard failed"):
+                return
+            self._ownership.discard_all()
+            self._pinned.clear()
+            self._monitors = copy.deepcopy(self._saved_monitors)
+            self._snap_scales()
+            self._save_confirmed_snapshot()
+            # Update in place — a full rebuild would collapse the Advanced expander
+            # and any other transient UI state (matches _revert_monitors behaviour).
             self._push_to_ui()
         finally:
             self._applying = False
@@ -1061,6 +1074,7 @@ class MonitorsPage(SectionPage):
         self._reload_monitors()
         self._save_snapshot()
         self._save_confirmed_snapshot()
+        self._drop_broken_preset()
         if self._content_box is not None:
             self._rebuild()
 
