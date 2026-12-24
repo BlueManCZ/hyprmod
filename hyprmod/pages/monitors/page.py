@@ -105,7 +105,7 @@ class MonitorsPage(SectionPage):
         self._preview: MonitorLayoutPreview | None = None
         self._drag_hint: Gtk.Label | None = None
         self._gap_banner: Adw.Banner | None = None
-        self._builtin_off_banner: Adw.Banner | None = None
+        self._builtin_off_frame: Gtk.Frame | None = None
         self._confirm: ConfirmController | None = None
         self._applying = False
         self._resync_timer = Timer()
@@ -318,7 +318,7 @@ class MonitorsPage(SectionPage):
         self._preview = None
         self._drag_hint = None
         self._gap_banner = None
-        self._builtin_off_banner = None
+        self._builtin_off_frame = None
         self._switch = None
 
         if not self._monitors:
@@ -363,14 +363,17 @@ class MonitorsPage(SectionPage):
             self._content_box.append(gap_frame)
             self._update_gap_warning()
 
-        self._builtin_off_banner = Adw.Banner(
+        # Hidden through the frame rather than the banner's reveal, so a hidden
+        # warning doesn't leave the box spacing behind as an empty gap.
+        builtin_off_banner = Adw.Banner(
             title="The built-in display is off. It stays off at startup, so without "
             "another monitor connected the screen will be black.",
+            revealed=True,
         )
-        builtin_off_frame = Gtk.Frame()
-        builtin_off_frame.add_css_class("gap-banner-frame")
-        builtin_off_frame.set_child(self._builtin_off_banner)
-        self._content_box.append(builtin_off_frame)
+        self._builtin_off_frame = Gtk.Frame()
+        self._builtin_off_frame.add_css_class("gap-banner-frame")
+        self._builtin_off_frame.set_child(builtin_off_banner)
+        self._content_box.append(self._builtin_off_frame)
         self._update_builtin_off_warning()
 
         # Preset dropdown
@@ -438,8 +441,10 @@ class MonitorsPage(SectionPage):
             self._gap_banner.set_revealed(not all_monitors_connected(self._monitors))
 
     def _update_builtin_off_warning(self):
-        if self._builtin_off_banner is not None:
-            self._builtin_off_banner.set_revealed(builtin_display_disabled(self._monitors))
+        if self._builtin_off_frame is not None:
+            # Only a managed monitor gets a rule written that keeps it off at startup.
+            managed = [m for m in self._monitors if self._ownership.is_owned(m.name)]
+            self._builtin_off_frame.set_visible(builtin_display_disabled(managed))
 
     def _update_preview_draggable(self):
         if self._preview is not None:

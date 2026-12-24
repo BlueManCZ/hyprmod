@@ -263,3 +263,25 @@ class TestBuiltinDisplayDisabled:
         external = _make_monitor("DP-2")
         external.disabled = True
         assert not builtin_display_disabled([_make_monitor("DP-1"), external])
+
+
+class TestBuiltinOffWarning:
+    @staticmethod
+    def _disabled_panel() -> MonitorState:
+        panel = _make_monitor("eDP-1")
+        panel.disabled = True
+        return panel
+
+    def _warning_shown(self, page: MonitorsPage) -> bool:
+        page._builtin_off_frame = MagicMock()
+        page._update_builtin_off_warning()
+        return page._builtin_off_frame.set_visible.call_args.args[0]
+
+    def test_shown_for_a_managed_panel(self, page_with_monitors):
+        page = page_with_monitors("monitor = eDP-1, disable\n", [[self._disabled_panel()]])
+        assert self._warning_shown(page)
+
+    def test_hidden_when_turned_off_outside_hyprmod(self, page_with_monitors):
+        # A lid switch bind or a rule elsewhere; HyprMod writes nothing for it.
+        page = page_with_monitors("", [[self._disabled_panel()]])
+        assert not self._warning_shown(page)
