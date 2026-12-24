@@ -51,13 +51,13 @@ let
 
   hyprland-config = python3Packages.buildPythonPackage rec {
     pname = "hyprland-config";
-    version = "0.9.21";
+    version = "0.9.22";
     pyproject = true;
     src = fetchFromGitHub {
       owner = "BlueManCZ";
       repo = "hyprland-config";
       tag = "v${version}";
-      hash = "sha256-+XeBc3NoVknDswoFJQe3DL6LVgylLPcyZ0gPrMvjMtI=";
+      hash = "sha256-e2VOyTzzM1RY9Jiz/JnWSVj8v6fXxPdRXZMaZ4vRoqI=";
     };
     build-system = [ python3Packages.hatchling ];
     dependencies = [ hyprland-schema ];

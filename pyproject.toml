@@ -10,7 +10,7 @@ dependencies = [
     # so declare it here for packagers to see (#78).
     "pycairo>=1.16",
     "pygobject>=3.56.2",
-    "hyprland-config>=0.9.21",
+    "hyprland-config>=0.9.22",
     "hyprland-schema>=0.8.2",
     "hyprland-state>=0.4.9",
     "hyprland-monitors>=0.10.0",

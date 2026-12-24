@@ -3,12 +3,13 @@
 Every page is built from the parsed config, so a config the parser
 rejects leaves nothing to show. This window takes the main window's
 place for that launch, reports what the parser said, and offers a retry
-once the file has been fixed.
+once the file has been fixed or the missing Lua interpreter installed.
 """
 
 from collections.abc import Callable
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
+from hyprland_config import LuaNotFoundError, ParseError
 
 from hyprmod.core.bug_report import build_bug_report_url
 from hyprmod.ui.empty_state import EmptyState
@@ -17,28 +18,39 @@ from hyprmod.ui.empty_state import EmptyState
 def build_config_error_window(
     application: Adw.Application,
     *,
-    message: str,
+    error: OSError | ParseError,
     on_retry: Callable[[], None],
 ) -> Adw.ApplicationWindow:
-    """Build the error window for a config that failed to parse.
-
-    *message* is the parser's own text, which already names the file and
-    the offending line.
-    """
+    """Build the error window for a config that failed to load."""
     window = Adw.ApplicationWindow(application=application, title="HyprMod")
     window.set_default_size(700, 500)
 
     view = Adw.ToolbarView()
     view.add_top_bar(Adw.HeaderBar())
-    view.set_content(
-        EmptyState(
+    if isinstance(error, LuaNotFoundError):
+        # No bug report button: the fix is a package on the user's system.
+        content = EmptyState(
+            title="Lua Is Not Installed",
+            description=(
+                "HyprMod needs the Lua interpreter to read your Hyprland config.\n\n"
+                "Install it with your package manager (the package is usually called "
+                "lua or lua5.4), then try again."
+            ),
+            icon_name="dialog-warning-symbolic",
+            primary_action=("Try Again", on_retry),
+        )
+    else:
+        # The parser's own text already names the file and the offending line.
+        message = str(error)
+        content = EmptyState(
             title="Can't Read Your Config",
-            description=f"{message}\n\nFix the file, then try again.",
+            # Lua's "near <eof>" is invalid markup, which would blank the text.
+            description=f"{GLib.markup_escape_text(message)}\n\nFix the file, then try again.",
             icon_name="dialog-warning-symbolic",
             primary_action=("Try Again", on_retry),
             secondary_action=("Report a Bug", lambda: _report_bug(window, message)),
         )
-    )
+    view.set_content(content)
     window.set_content(view)
     return window
 

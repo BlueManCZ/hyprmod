@@ -13,14 +13,14 @@ wheels = [
 
 [[package]]
 name = "hyprland-config"
-version = "0.9.21"
+version = "0.9.22"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "hyprland-schema" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/54/3c/532f62d9c4c39a5a82b61b07db5ddd3543e8e23051bd363dcefcf279efd6/hyprland_config-0.9.21.tar.gz", hash = "sha256:03a88e10811aebb09172f29d4991a572cbfac35a45eb5c19080e07e2d4e25b37", size = 112109, upload-time = "2026-11-14T15:10:23.253Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2d/1d/b2d22439c01b413846ac96676445952a31335d46678a1203199f59df123d/hyprland_config-0.9.22.tar.gz", hash = "sha256:b94cadacecbb6ea0e6602317e6406e0f2814a8043aedf70f59124b1baf531a1a", size = 112236, upload-time = "2026-12-24T10:38:32.284Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/e6/b390006c04335e117c9accc5c89a121bd1fdac5aacf452666871b7fd5809/hyprland_config-0.9.21-py3-none-any.whl", hash = "sha256:01201f8d98447c562724eb934045c5efec23e472b5f5627fa3a1e7211ae4b133", size = 136472, upload-time = "2026-11-14T15:10:21.624Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/1c/859cbfb5cb14b95455a94b7fca29f5eb169ca4e4c041ad9fc8d7fd6c1a60/hyprland_config-0.9.22-py3-none-any.whl", hash = "sha256:63919747424a36f7ee5909a02021b0db8921e05aebbee485613c26cc732226c6", size = 136602, upload-time = "2026-12-24T10:38:30.922Z" },
 ]
 
 [[package]]
@@ -92,7 +92,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "hyprland-config", specifier = ">=0.9.21" },
+    { name = "hyprland-config", specifier = ">=0.9.22" },
     { name = "hyprland-monitors", specifier = ">=0.10.0" },
     { name = "hyprland-schema", specifier = ">=0.8.2" },
     { name = "hyprland-socket", specifier = ">=0.12.2" },
