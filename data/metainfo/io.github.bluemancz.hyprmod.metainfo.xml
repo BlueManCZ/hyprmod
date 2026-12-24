@@ -71,6 +71,20 @@
   </keywords>
 
   <releases>
+    <release version="0.7.0" date="2026-12-24">
+      <description>
+        <p>Projection presets, color profiles, and a more reliable Monitors page:</p>
+        <ul>
+          <li>Projection presets: extend the desktop, mirror it, or show it on one display only</li>
+          <li>A color profile (ICC) can be set for each monitor</li>
+          <li>A warning while a built-in display is kept off, since booting without another monitor would leave a black screen</li>
+          <li>A monitor change that Hyprland rejects shows an error and the previous layout comes back</li>
+          <li>The Mirror setting keeps its target after it is applied</li>
+          <li>Starting without a Lua interpreter explains what to install instead of blaming the config</li>
+          <li>The error for an unfinished Lua config is shown instead of a blank screen</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-11-14">
       <description>
         <p>Hyprland 0.57 support, with its new settings and a round of Lua fixes:</p>
