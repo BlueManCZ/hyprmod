@@ -123,6 +123,8 @@ class MonitorsUndoEntry(UndoEntry):
     new_monitors: list
     old_owned: set
     new_owned: set
+    old_preset: str
+    new_preset: str
 
     def apply(self, window: "HyprModWindow", *, undo: bool) -> bool:
         page = window._monitors_page
@@ -131,6 +133,7 @@ class MonitorsUndoEntry(UndoEntry):
         page.restore_snapshot(
             self.old_monitors if undo else self.new_monitors,
             self.old_owned if undo else self.new_owned,
+            self.old_preset if undo else self.new_preset,
         )
         return True
 
@@ -219,6 +222,7 @@ class UndoManager:
         if merge and isinstance(entry, MonitorsUndoEntry) and isinstance(prev, MonitorsUndoEntry):
             prev.new_monitors = entry.new_monitors
             prev.new_owned = entry.new_owned
+            prev.new_preset = entry.new_preset
             self._redo_stack.clear()
             return
         if merge and isinstance(entry, CursorUndoEntry) and isinstance(prev, CursorUndoEntry):

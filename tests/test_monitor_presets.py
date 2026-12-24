@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 from hyprland_monitors import MonitorState
 
+from hyprmod.core.undo import MonitorsUndoEntry
 from hyprmod.pages.monitors.page import MonitorsPage
 from hyprmod.pages.monitors.presets import (
     NO_PRESET,
@@ -31,7 +32,7 @@ def _monitor(name: str, **overrides) -> MonitorState:
     return MonitorState(**(fields | overrides))
 
 
-def _page(monitors: list[MonitorState]) -> MonitorsPage:
+def _page(monitors: list[MonitorState], push_undo=None) -> MonitorsPage:
     ipc = MagicMock()
     ipc.get_all.return_value = monitors
     ipc.apply.return_value = True
@@ -41,7 +42,7 @@ def _page(monitors: list[MonitorState]) -> MonitorsPage:
         show_bug_toast=MagicMock(),
         saved_sections={},
     )
-    return MonitorsPage(window)
+    return MonitorsPage(window, push_undo=push_undo)
 
 
 class TestMatchesPreset:
@@ -177,3 +178,30 @@ class TestPageWiring:
         page._monitors[1].disabled = True
         page._on_preset_selected(NO_PRESET)
         assert "extend" not in page._presets.layouts
+
+    def test_undo_and_redo_of_a_preset_switch_restore_the_preset(self):
+        entries: list[MonitorsUndoEntry] = []
+        page = _page([_monitor("DP-1"), _monitor("DP-2", x=1920)], push_undo=entries.append)
+        page._on_preset_selected("extend")
+        page._on_preset_selected("only:DP-1")
+        (entry,) = entries
+
+        page.restore_snapshot(entry.old_monitors, entry.old_owned, entry.old_preset)
+        assert page._active_preset == "extend"
+        assert not page._monitors[1].disabled
+
+        page.restore_snapshot(entry.new_monitors, entry.new_owned, entry.new_preset)
+        assert page._active_preset == "only:DP-1"
+        assert page._monitors[1].disabled
+
+    def test_undo_of_an_edit_that_broke_the_preset_restores_the_preset(self):
+        entries: list[MonitorsUndoEntry] = []
+        page = _page([_monitor("DP-1"), _monitor("DP-2", x=1920)], push_undo=entries.append)
+        page._on_preset_selected("extend")
+        page._apply_change_for_card(page._monitors[1], {"disabled": True})
+        page._on_confirmed()
+        assert page._active_preset == NO_PRESET
+        (entry,) = entries
+
+        page.restore_snapshot(entry.old_monitors, entry.old_owned, entry.old_preset)
+        assert page._active_preset == "extend"
