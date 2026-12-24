@@ -8,7 +8,7 @@ once the file has been fixed.
 
 from collections.abc import Callable
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
 
 from hyprmod.core.bug_report import build_bug_report_url
 from hyprmod.ui.empty_state import EmptyState
@@ -33,7 +33,8 @@ def build_config_error_window(
     view.set_content(
         EmptyState(
             title="Can't Read Your Config",
-            description=f"{message}\n\nFix the file, then try again.",
+            # Lua's "near <eof>" is invalid markup, which would blank the text.
+            description=f"{GLib.markup_escape_text(message)}\n\nFix the file, then try again.",
             icon_name="dialog-warning-symbolic",
             primary_action=("Try Again", on_retry),
             secondary_action=("Report a Bug", lambda: _report_bug(window, message)),
