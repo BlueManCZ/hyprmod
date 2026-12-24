@@ -93,10 +93,7 @@ class ProjectionPresetSwitch(Gtk.Box):
         desc_label.set_text(_descritpion)
 
     def _build_presets(self):
-        if len(self._monitors) <= 1:
-            self._model.append(Preset("single", "Single Monitor", "Only one monitor is connected."))
-
-        self._model.append(Preset(NO_PRESET, "-", "No preset selected."))
+        self._model.append(Preset(NO_PRESET, "Custom", "The layout is arranged by hand."))
         self._model.append(Preset("extend", "Extend", "Extend the display across all monitors."))
         self._model.append(Preset("mirror", "Mirror", "Mirror the display across all monitors."))
 

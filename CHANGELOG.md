@@ -17,12 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The projection preset dropdown is hidden when only one monitor is connected, and its "no preset" entry is labelled "Custom" instead of "-" (#90)
 - Every monitor card has an Advanced expander now that it always holds the Color Profile row. With a single monitor and no HDR, 10-bit or VRR support, "Identify by description" used to sit in the main group instead (https://github.com/BlueManCZ/hyprmod/discussions/93)
 - The Keep/Revert countdown on the Monitors page starts only for changes that reach Hyprland, and a revert returns to the last state that needed no confirmation (https://github.com/BlueManCZ/hyprmod/discussions/93)
 - A bug report opened from an error toast is titled with what failed, such as "Failed to set input:accel_profile", followed by the error. The title used to hold only the error text, so reports of different failures could share one title (#122)
 
 ### Fixed
 
+- Undo and redo on the Monitors page bring the projection preset back along with the layout, so the dropdown no longer keeps showing the preset that was undone (#90)
 - The Mirror dropdown keeps its target after a mirror is applied. Hyprland reports the target as a monitor ID, which replaced the connector name on the next read from the compositor, so the dropdown fell back to "None" and the line to save pointed at `0`. Requires hyprland-monitors 0.9.2 and hyprland-state 0.4.9 (https://github.com/BlueManCZ/hyprland-monitors/pull/6)
 
 ## [0.6.0] - 2026-11-14

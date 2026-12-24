@@ -142,20 +142,22 @@ class MonitorsPage(SectionPage):
         return sorted(lines_from_monitors(managed)), frozenset(self._ownership.owned)
 
     def _capture_undo(self):
-        """Snapshot current monitors + ownership for undo."""
-        return copy.deepcopy(self._monitors), self._ownership.snapshot()
+        """Snapshot current monitors, ownership and preset for undo."""
+        return copy.deepcopy(self._monitors), self._ownership.snapshot(), self._active_preset
 
     def _undo_key(self):
         return self._monitors_key()
 
     def _build_undo_entry(self, old, new):
-        old_monitors, old_owned = old
-        new_monitors, new_owned = new
+        old_monitors, old_owned, old_preset = old
+        new_monitors, new_owned, new_preset = new
         return MonitorsUndoEntry(
             old_monitors=old_monitors,
             new_monitors=new_monitors,
             old_owned=old_owned,
             new_owned=new_owned,
+            old_preset=old_preset,
+            new_preset=new_preset,
         )
 
     def _push_undo_from(self, old):
@@ -174,7 +176,7 @@ class MonitorsPage(SectionPage):
         for field in cls._RESTORABLE_FIELDS:
             setattr(dst, field, getattr(src, field))
 
-    def restore_snapshot(self, monitor_copies, owned_names):
+    def restore_snapshot(self, monitor_copies, owned_names, preset):
         """Restore monitors state from an undo/redo snapshot."""
         by_name = {m.name: m for m in monitor_copies}
         for mon in self._monitors:
@@ -182,6 +184,7 @@ class MonitorsPage(SectionPage):
             if saved:
                 self._copy_editable_fields(saved, mon)
         self._ownership.restore(owned_names)
+        self._select_preset(preset)
         self._commit_to_hyprland()
 
     # -- Data loading --
@@ -376,11 +379,11 @@ class MonitorsPage(SectionPage):
         self._content_box.append(self._builtin_off_frame)
         self._update_builtin_off_warning()
 
-        # Preset dropdown
-        self._switch = ProjectionPresetSwitch(
-            self._monitors, self._active_preset, self._on_preset_selected
-        )
-        self._content_box.append(self._switch)
+        if len(self._monitors) > 1:
+            self._switch = ProjectionPresetSwitch(
+                self._monitors, self._active_preset, self._on_preset_selected
+            )
+            self._content_box.append(self._switch)
 
         self._cards = []
         for idx, mon in enumerate(self._monitors):
@@ -578,32 +581,43 @@ class MonitorsPage(SectionPage):
         # unless it is still awaiting Keep/Revert or no longer is that preset.
         if not self.is_confirm_pending() and matches_preset(self._active_preset, self._monitors):
             self._presets.remember(self._active_preset, self._monitors, self._RESTORABLE_FIELDS)
-        self._active_preset = self._presets.active = key
-        self._presets.save()
+        # Tracked from before the key changes, so undo brings the outgoing preset back.
+        with self._undo_track():
+            self._active_preset = self._presets.active = key
+            self._presets.save()
 
-        if key == NO_PRESET:
-            # Leave the current layout as is
-            self._confirmed_preset = key
-            return
+            if key == NO_PRESET:
+                # Leave the current layout as is
+                self._confirmed_preset = key
+                return
 
-        saved = self._presets.layouts.get(key)
-        if saved is not None:
-            self._apply_preset(
-                {
-                    name: {k: v for k, v in fields.items() if k in self._RESTORABLE_FIELDS}
-                    for name, fields in saved.items()
-                },
-                restore=True,
-            )
-        elif not matches_preset(key, self._monitors):
-            # A layout that already is this preset keeps the user's arrangement.
-            # Use restore=True for the extend preset to avoid hyprland `auto` positioning
-            # when a neighbour monitor is an island
-            _restore = key == "extend"
-            self._apply_preset(default_layout(key, self._monitors), restore=_restore)
+            saved = self._presets.layouts.get(key)
+            if saved is not None:
+                self._apply_preset(
+                    {
+                        name: {k: v for k, v in fields.items() if k in self._RESTORABLE_FIELDS}
+                        for name, fields in saved.items()
+                    },
+                    restore=True,
+                )
+            elif not matches_preset(key, self._monitors):
+                # A layout that already is this preset keeps the user's arrangement.
+                # Use restore=True for the extend preset to avoid hyprland `auto` positioning
+                # when a neighbour monitor is an island
+                _restore = key == "extend"
+                self._apply_preset(default_layout(key, self._monitors), restore=_restore)
         # No confirm countdown means nothing changed or the result matches disk.
         if not self.is_confirm_pending():
             self._confirmed_preset = key
+
+    def _select_preset(self, key: str) -> None:
+        """Make *key* the active preset without applying its layout."""
+        if key == self._active_preset:
+            return
+        self._active_preset = self._presets.active = key
+        self._presets.save()
+        if self._switch is not None:
+            self._switch.set_active(key)
 
     def _apply_preset(self, new_vals: Layout, restore: bool = False) -> None:
         """Apply a preset layout.
@@ -626,15 +640,14 @@ class MonitorsPage(SectionPage):
         # This is needed to ensure that disabled monitors are applied last,
         # so that they don't override the enabled monitors
         changes.sort(key=lambda c: bool(c[1].get("disabled")))
-        with self._undo_track():
-            for mon, val in changes:
-                if restore:
-                    self._ownership.own(mon.name)
-                    for k, v in val.items():
-                        setattr(mon, k, v)
-                else:
-                    self._mutate_monitor_state(mon, val)
-            self._commit_to_hyprland()
+        for mon, val in changes:
+            if restore:
+                self._ownership.own(mon.name)
+                for k, v in val.items():
+                    setattr(mon, k, v)
+            else:
+                self._mutate_monitor_state(mon, val)
+        self._commit_to_hyprland()
 
     def _commit_to_hyprland(self):
         """Send all monitors to Hyprland, push to UI."""
@@ -877,11 +890,7 @@ class MonitorsPage(SectionPage):
             return
         self._monitors = copy.deepcopy(self._confirmed_monitors)
         self._snap_scales()
-        if self._active_preset != self._confirmed_preset:
-            self._active_preset = self._presets.active = self._confirmed_preset
-            self._presets.save()
-            if self._switch is not None:
-                self._switch.set_active(self._active_preset)
+        self._select_preset(self._confirmed_preset)
         # Update in place — a full rebuild would collapse the Advanced expander.
         try:
             self._push_to_ui()
