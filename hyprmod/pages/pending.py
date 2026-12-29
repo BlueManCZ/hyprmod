@@ -43,11 +43,13 @@ _CATEGORY_ORDER = (
     "Animations",
     "Keybinds",
     "Monitors",
+    "Workspaces",
     "Cursor",
     "Autostart",
     "Env Variables",
     "Window Rules",
     "Layer Rules",
+    "Plugin Settings",
 )
 
 # Visual label and CSS class for each kind of change.

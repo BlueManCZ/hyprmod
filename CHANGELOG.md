@@ -5,6 +5,12 @@ All notable changes to HyprMod will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Unsaved changes to workspaces and plugin settings are listed on the Pending Changes page. They were counted in the total, but no row was shown for them (#136)
+
 ## [0.7.0] - 2026-12-24
 
 ### Added
