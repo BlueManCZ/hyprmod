@@ -12,6 +12,7 @@ from gi.repository import Adw, GLib, Gtk
 from hyprland_config import LuaNotFoundError, ParseError
 
 from hyprmod.core.bug_report import build_bug_report_url
+from hyprmod.i18n import _
 from hyprmod.ui.empty_state import EmptyState
 
 
@@ -30,25 +31,27 @@ def build_config_error_window(
     if isinstance(error, LuaNotFoundError):
         # No bug report button: the fix is a package on the user's system.
         content = EmptyState(
-            title="Lua Is Not Installed",
-            description=(
+            title=_("Lua Is Not Installed"),
+            description=_(
                 "HyprMod needs the Lua interpreter to read your Hyprland config.\n\n"
                 "Install it with your package manager (the package is usually called "
                 "lua or lua5.4), then try again."
             ),
             icon_name="dialog-warning-symbolic",
-            primary_action=("Try Again", on_retry),
+            primary_action=(_("Try Again"), on_retry),
         )
     else:
         # The parser's own text already names the file and the offending line.
         message = str(error)
         content = EmptyState(
-            title="Can't Read Your Config",
+            title=_("Can't Read Your Config"),
             # Lua's "near <eof>" is invalid markup, which would blank the text.
-            description=f"{GLib.markup_escape_text(message)}\n\nFix the file, then try again.",
+            description=_("{message}\n\nFix the file, then try again.").format(
+                message=GLib.markup_escape_text(message)
+            ),
             icon_name="dialog-warning-symbolic",
-            primary_action=("Try Again", on_retry),
-            secondary_action=("Report a Bug", lambda: _report_bug(window, message)),
+            primary_action=(_("Try Again"), on_retry),
+            secondary_action=(_("Report a Bug"), lambda: _report_bug(window, message)),
         )
     view.set_content(content)
     window.set_content(view)

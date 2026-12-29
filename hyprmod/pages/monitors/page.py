@@ -26,6 +26,7 @@ from hyprmod.core import config
 from hyprmod.core.ownership import OwnershipSet
 from hyprmod.core.pending import PendingChange
 from hyprmod.core.undo import MonitorsUndoEntry
+from hyprmod.i18n import _
 from hyprmod.pages.monitors.card import MonitorCard
 from hyprmod.pages.monitors.confirm_controller import ConfirmController
 from hyprmod.pages.monitors.presets import (
@@ -290,7 +291,7 @@ class MonitorsPage(SectionPage):
         page_header = header or Adw.HeaderBar()
 
         refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic")
-        refresh_btn.set_tooltip_text("Refresh monitors")
+        refresh_btn.set_tooltip_text(_("Refresh monitors"))
         refresh_btn.connect("clicked", self._on_refresh)
         page_header.pack_start(refresh_btn)
 
@@ -328,8 +329,8 @@ class MonitorsPage(SectionPage):
         if not self._monitors:
             self._content_box.append(
                 EmptyState(
-                    title="No Monitors Detected",
-                    description="Could not read monitor information from Hyprland.",
+                    title=_("No Monitors Detected"),
+                    description=_("Could not read monitor information from Hyprland."),
                     icon_name="computer-symbolic",
                 )
             )
@@ -352,14 +353,14 @@ class MonitorsPage(SectionPage):
 
             preview_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             preview_box.append(preview_frame)
-            self._drag_hint = Gtk.Label(label="Drag monitors to reposition", visible=multi)
+            self._drag_hint = Gtk.Label(label=_("Drag monitors to reposition"), visible=multi)
             self._drag_hint.add_css_class("dim-label")
             self._drag_hint.set_margin_top(4)
             preview_box.append(self._drag_hint)
             self._content_box.append(preview_box)
 
             self._gap_banner = Adw.Banner(
-                title="Monitors have gaps between them — cursor won't be able to move across",
+                title=_("Monitors have gaps between them — cursor won't be able to move across"),
             )
             gap_frame = Gtk.Frame()
             gap_frame.add_css_class("gap-banner-frame")
@@ -370,8 +371,10 @@ class MonitorsPage(SectionPage):
         # Hidden through the frame rather than the banner's reveal, so a hidden
         # warning doesn't leave the box spacing behind as an empty gap.
         builtin_off_banner = Adw.Banner(
-            title="The built-in display is off. It stays off at startup, so without "
-            "another monitor connected the screen will be black.",
+            title=_(
+                "The built-in display is off. It stays off at startup, so without "
+                "another monitor connected the screen will be black."
+            ),
             revealed=True,
         )
         self._builtin_off_frame = Gtk.Frame()
@@ -568,7 +571,7 @@ class MonitorsPage(SectionPage):
         # A monitor line is comma-separated, so the path would be cut at the comma.
         if "," in (new_vals.get("icc") or ""):
             self._window.show_toast(
-                "Hyprland can't use a color profile with a comma in its path", timeout=3
+                _("Hyprland can't use a color profile with a comma in its path"), timeout=3
             )
             return
         with self._undo_track() as before:
@@ -657,7 +660,7 @@ class MonitorsPage(SectionPage):
         def send():
             # A rejected line is reported through the return value, not raised.
             if not self._window.hypr.monitors.apply(monitors):
-                raise HyprlandError("Hyprland rejected the monitor configuration")
+                raise HyprlandError(_("Hyprland rejected the monitor configuration"))
 
         return try_with_toast(self._window.show_bug_toast, error_prefix, send, catch=HyprlandError)
 
@@ -669,7 +672,7 @@ class MonitorsPage(SectionPage):
         """
         self._applying = True
         try:
-            success = self._send_monitors(self._monitors, "Monitor config failed")
+            success = self._send_monitors(self._monitors, _("Monitor config failed"))
             if not success:
                 self._load_snapshot(*before)
                 # Lines ahead of the rejected one may have taken effect, such as
@@ -904,7 +907,7 @@ class MonitorsPage(SectionPage):
         try:
             # Even if this fails the page returns to the confirmed layout, so the
             # one the user didn't keep can't be saved.
-            self._send_monitors(self._confirmed_monitors, "Monitor revert failed")
+            self._send_monitors(self._confirmed_monitors, _("Monitor revert failed"))
             self._monitors = copy.deepcopy(self._confirmed_monitors)
             self._snap_scales()
             self._select_preset(self._confirmed_preset)
@@ -962,7 +965,7 @@ class MonitorsPage(SectionPage):
             if is_owned and not was_saved:
                 kind, subtitle = "added", self._summarize_monitor(mon)
             elif was_saved and not is_owned:
-                kind, subtitle = "removed", "remove from managed config"
+                kind, subtitle = "removed", _("remove from managed config")
             elif (
                 is_owned
                 and baseline is not None
@@ -989,30 +992,30 @@ class MonitorsPage(SectionPage):
     @staticmethod
     def _summarize_monitor(mon: MonitorState) -> str:
         if mon.disabled:
-            return "disabled"
+            return _("disabled")
         return (
             f"{mon.width}x{mon.height}@{mon.refresh_rate:.0f}Hz · "
-            f"{mon.x},{mon.y} · scale {mon.scale:g}"
+            f"{mon.x},{mon.y} · {_('scale')} {mon.scale:g}"
         )
 
     @staticmethod
     def _diff_monitor(baseline: MonitorState, current: MonitorState) -> str:
         diffs: list[str] = []
         if baseline.disabled != current.disabled:
-            diffs.append("disabled" if current.disabled else "re-enabled")
+            diffs.append(_("disabled") if current.disabled else _("re-enabled"))
         if (baseline.width, baseline.height) != (current.width, current.height):
             diffs.append(f"{baseline.width}x{baseline.height} → {current.width}x{current.height}")
         if abs(baseline.refresh_rate - current.refresh_rate) > 0.01:
             diffs.append(f"{baseline.refresh_rate:.0f}Hz → {current.refresh_rate:.0f}Hz")
         if (baseline.x, baseline.y) != (current.x, current.y):
-            diffs.append(f"pos {baseline.x},{baseline.y} → {current.x},{current.y}")
+            diffs.append(f"{_('pos')} {baseline.x},{baseline.y} → {current.x},{current.y}")
         if abs(baseline.scale - current.scale) > 1e-6:
-            diffs.append(f"scale {baseline.scale:g} → {current.scale:g}")
+            diffs.append(f"{_('scale')} {baseline.scale:g} → {current.scale:g}")
         if baseline.transform != current.transform:
-            diffs.append(f"rotate {baseline.transform} → {current.transform}")
+            diffs.append(f"{_('rotate')} {baseline.transform} → {current.transform}")
         if (baseline.mirror_of or "") != (current.mirror_of or ""):
-            diffs.append(f"mirror {baseline.mirror_of or '—'} → {current.mirror_of or '—'}")
-        return " · ".join(diffs) if diffs else "updated"
+            diffs.append(f"{_('mirror')} {baseline.mirror_of or '—'} → {current.mirror_of or '—'}")
+        return " · ".join(diffs) if diffs else _("updated")
 
     def dirty_count(self) -> int:
         """Count individual monitors with unsaved changes."""
@@ -1049,7 +1052,7 @@ class MonitorsPage(SectionPage):
             return
         self._applying = True
         try:
-            if not self._send_monitors(self._saved_monitors, "Monitor discard failed"):
+            if not self._send_monitors(self._saved_monitors, _("Monitor discard failed")):
                 return
             self._ownership.discard_all()
             self._pinned.clear()
@@ -1093,7 +1096,7 @@ class MonitorsPage(SectionPage):
                         "label": title,
                         "description": description,
                         "_group_id": "monitors",
-                        "_group_label": "Monitors",
+                        "_group_label": _("Monitors"),
                         "_section_label": "",
                     }
                 )

@@ -5,6 +5,12 @@ All notable changes to HyprMod will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- User-facing strings are wrapped with gettext markers, and `po/hyprmod.pot` contains the extractable messages (#121)
+
 ## [0.7.0] - 2026-12-24
 
 ### Added
