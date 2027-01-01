@@ -123,6 +123,7 @@ DISPATCHER_CATEGORIES: list[DispatcherCategory] = [
             "pin": {"label": "Pin window", "arg_type": "none"},
             "centerwindow": {"label": "Center window", "arg_type": "none"},
             "pseudo": {"label": "Toggle pseudo-tiling", "arg_type": "none"},
+            "setprop": {"label": "Set window property", "arg_type": "window_prop"},
             "layoutmsg": {"label": "Layout message", "arg_type": "text"},
         },
     },

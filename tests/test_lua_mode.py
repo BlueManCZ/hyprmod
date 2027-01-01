@@ -217,6 +217,17 @@ class TestWriteAll:
         assert 'hl.bind("SUPER + Q"' in out
         assert "hl.dsp.window.close()" in out
 
+    def test_lua_output_translates_setprop_dispatcher(self, lua_mode) -> None:
+        config.write_all(
+            {},
+            config.ConfigSections(binds=["bind = SUPER, O, setprop, opaque toggle\n"]),
+        )
+        out = lua_mode.managed_lua.read_text()
+        assert (
+            'hl.bind("SUPER + O", hl.dsp.window.set_prop({ prop = "opaque", value = "toggle" }))'
+            in out
+        )
+
     def test_lua_output_regenerated_on_each_save(self, lua_mode) -> None:
         config.write_all({"general:gaps_in": "5"}, config.ConfigSections())
         config.write_all({"general:gaps_in": "10"}, config.ConfigSections())

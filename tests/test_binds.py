@@ -25,7 +25,12 @@ from hyprmod.binds import (
     format_bind_action,
     live_bind_to_data,
 )
-from hyprmod.binds.dialog import BindEditDialog, _build_resize_arg, _parse_resize_arg
+from hyprmod.binds.dialog import (
+    BindEditDialog,
+    _build_arg_widget,
+    _build_resize_arg,
+    _parse_resize_arg,
+)
 from hyprmod.binds.gdk_modifiers import keysym_name
 from hyprmod.pages.binds import BindsPage
 
@@ -457,6 +462,7 @@ class TestDispatchers:
     def test_categorize_known(self):
         assert categorize_dispatcher("exec") == "apps"
         assert categorize_dispatcher("killactive") == "window_mgmt"
+        assert categorize_dispatcher("setprop") == "window_mgmt"
 
     def test_categorize_unknown_defaults_to_advanced(self):
         assert categorize_dispatcher("nonexistent") == "advanced"
@@ -471,6 +477,9 @@ class TestDispatchers:
         for cat in DISPATCHER_CATEGORIES:
             assert "id" in cat
             assert cat["id"] in CATEGORY_BY_ID
+
+    def test_setprop_uses_window_property_arguments(self):
+        assert DISPATCHER_INFO["setprop"]["arg_type"] == "window_prop"
 
     def test_dispatcher_info_has_category(self):
         for name, info in DISPATCHER_INFO.items():
@@ -944,3 +953,18 @@ class TestResizeArgWidget:
         # opens on its defaults rather than carrying it forward.
         _widget, getter = self._build("l")
         assert getter() == "0 0"
+
+
+class TestWindowPropertyArgWidget:
+    @staticmethod
+    def _build(current_value: str):
+        Adw.init()
+        return _build_arg_widget("window_prop", current_value)
+
+    def test_existing_property_and_value_round_trip(self):
+        _widget, getter = self._build("opaque toggle")
+        assert getter() == "opaque toggle"
+
+    def test_missing_value_stays_invalid(self):
+        _widget, getter = self._build("opaque")
+        assert getter() == ""
