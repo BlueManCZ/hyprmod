@@ -217,6 +217,17 @@ class TestWriteAll:
         assert 'hl.bind("SUPER + Q"' in out
         assert "hl.dsp.window.close()" in out
 
+    def test_lua_output_translates_ignore_mods_bind_flag(self, lua_mode) -> None:
+        command = "echo ignore-mods-test"
+        config.write_all(
+            {},
+            config.ConfigSections(binds=[f"bindi = , Caps_Lock, exec, {command}\n"]),
+        )
+        out = lua_mode.managed_lua.read_text()
+        assert (
+            f'hl.bind("Caps_Lock", hl.dsp.exec_cmd("{command}"), {{\n    ignore_mods = true,\n}})'
+        ) in out
+
     def test_lua_output_regenerated_on_each_save(self, lua_mode) -> None:
         config.write_all({"general:gaps_in": "5"}, config.ConfigSections())
         config.write_all({"general:gaps_in": "10"}, config.ConfigSections())

@@ -20,6 +20,7 @@ class BindTypeInfo(TypedDict):
 
 BIND_TYPES: dict[str, BindTypeInfo] = {
     "bind": {"label": "Normal", "desc": "Triggers on key press"},
+    "bindi": {"label": "Ignore modifiers", "desc": "Ignores modifier keys"},
     "binde": {"label": "Repeat", "desc": "Repeats while held (volume, resize)"},
     "bindm": {"label": "Mouse", "desc": "Mouse button bind (move/resize)"},
     "bindl": {"label": "Locked", "desc": "Works even when screen is locked"},
@@ -29,8 +30,11 @@ BIND_TYPES: dict[str, BindTypeInfo] = {
 
 # Bind types selectable when the dialog's trigger mode is "Key combination".
 # ``bindm`` is excluded because it's reached via the dedicated "Mouse button"
-# trigger mode instead.
-KEY_BIND_TYPES: dict[str, BindTypeInfo] = {k: v for k, v in BIND_TYPES.items() if k != "bindm"}
+# trigger mode instead. ``bindi`` is represented by the "Ignore modifiers"
+# switch under the normal bind type rather than a separate combo entry.
+KEY_BIND_TYPES: dict[str, BindTypeInfo] = {
+    k: v for k, v in BIND_TYPES.items() if k not in ("bindm", "bindi")
+}
 
 # ---------------------------------------------------------------------------
 # Mouse buttons & bindm-specific dispatchers

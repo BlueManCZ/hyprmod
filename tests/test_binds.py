@@ -449,7 +449,7 @@ class TestOverrideFlow:
 
 class TestBindTypes:
     def test_all_types_present(self):
-        expected = {"bind", "binde", "bindm", "bindl", "bindr", "bindn"}
+        expected = {"bind", "bindi", "binde", "bindm", "bindl", "bindr", "bindn"}
         assert set(BIND_TYPES.keys()) == expected
 
 
@@ -744,6 +744,7 @@ class TestBindmDispatchers:
         assert "bindm" not in KEY_BIND_TYPES
         assert "bind" in KEY_BIND_TYPES
         assert "binde" in KEY_BIND_TYPES
+        assert "bindi" not in KEY_BIND_TYPES
         # Sanity: the full BIND_TYPES still includes bindm for serialisation.
         assert "bindm" in BIND_TYPES
 
@@ -835,6 +836,32 @@ class TestBindEditDialog:
         b = d.get_bind()
         assert b.bind_type == "bind"
         assert b.key == "Q"
+
+    def test_ignore_mods_round_trips_for_normal_bind_only(self):
+        existing = BindData(
+            bind_type="bindi",
+            mods=["SUPER"],
+            key="Q",
+            dispatcher="killactive",
+        )
+        d = self._dialog(bind=existing)
+        assert d._ignore_mods_row.get_active() is True
+        assert d.get_bind().to_line() == "bindi = SUPER, Q, killactive"
+
+        d._type_combo.set_selected(list(KEY_BIND_TYPES).index("binde"))
+        assert d._ignore_mods_row.get_visible() is False
+        assert d.get_bind().to_line() == "binde = SUPER, Q, killactive"
+
+    def test_ignore_mods_can_be_enabled_and_disabled(self):
+        existing = BindData(bind_type="bind", mods=["SUPER"], key="Q", dispatcher="killactive")
+        d = self._dialog(bind=existing)
+        assert d._ignore_mods_row.get_active() is False
+
+        d._ignore_mods_row.set_active(True)
+        assert d.get_bind().to_line() == "bindi = SUPER, Q, killactive"
+
+        d._ignore_mods_row.set_active(False)
+        assert d.get_bind().to_line() == "bind = SUPER, Q, killactive"
 
     def test_toggle_to_mouse_swaps_action_list_and_hides_arg(self):
         d = self._dialog()
