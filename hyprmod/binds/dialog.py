@@ -318,7 +318,9 @@ class BindEditDialog(Adw.Dialog):
         # tracker restores originals from the config document, not from live
         # IPC, which reports every variant as a plain ``bind``. The dialog has
         # no description field, so it can't round-trip one.
-        return bind.bind_type in KEY_BIND_TYPES and bind.dispatcher in DISPATCHER_INFO
+        return (bind.bind_type == "bindi" or bind.bind_type in KEY_BIND_TYPES) and (
+            bind.dispatcher in DISPATCHER_INFO
+        )
 
     def __init__(
         self,
@@ -332,6 +334,17 @@ class BindEditDialog(Adw.Dialog):
         super().__init__()
         self._is_new = bind is None
         self._initial_category = initial_category
+        self._ignore_mods = False
+        if bind is not None and bind.bind_type == "bindi":
+            self._ignore_mods = True
+            bind = BindData(
+                bind_type="bind",
+                mods=list(bind.mods),
+                key=bind.key,
+                dispatcher=bind.dispatcher,
+                arg=bind.arg,
+                description=bind.description,
+            )
         self._bind = bind or BindData()
         self._window = window
         self._arg_getter = lambda: ""
@@ -988,7 +1001,22 @@ class BindEditDialog(Adw.Dialog):
         current_type = self._bind.bind_type
         if current_type in KEY_BIND_TYPE_KEYS:
             self._type_combo.set_selected(KEY_BIND_TYPE_KEYS.index(current_type))
+        self._type_combo.connect("notify::selected", self._on_bind_type_changed)
         group.add(self._type_combo)
+
+        self._ignore_mods_row = Adw.SwitchRow(
+            title="Ignore modifiers",
+            subtitle="Add the ignore_mods option to this bind",
+        )
+        self._ignore_mods_row.set_active(self._ignore_mods)
+        group.add(self._ignore_mods_row)
+        self._on_bind_type_changed()
+
+    def _on_bind_type_changed(self, *_args):
+        selected = self._type_combo.get_selected()
+        self._ignore_mods_row.set_visible(
+            0 <= selected < len(KEY_BIND_TYPE_KEYS) and KEY_BIND_TYPE_KEYS[selected] == "bind"
+        )
 
     # -- Apply --
 
@@ -1039,6 +1067,8 @@ class BindEditDialog(Adw.Dialog):
             bind_type = (
                 KEY_BIND_TYPE_KEYS[type_idx] if 0 <= type_idx < len(KEY_BIND_TYPE_KEYS) else "bind"
             )
+        if bind_type == "bind" and self._ignore_mods_row.get_active():
+            bind_type = "bindi"
         return BindData(
             bind_type=bind_type,
             mods=combo.mods,
