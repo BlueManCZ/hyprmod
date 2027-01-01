@@ -195,10 +195,34 @@ def _build_resize_arg(current_value: str):
     return group, getter
 
 
+def _build_window_prop_arg(current_value: str):
+    parts = current_value.strip().split(maxsplit=1)
+    prop_row = Adw.EntryRow(title="Property")
+    prop_row.set_text(parts[0] if parts else "")
+    value_row = Adw.EntryRow(title="Value")
+    value_row.set_text(parts[1] if len(parts) > 1 else "")
+
+    group = Adw.PreferencesGroup()
+    group.add(prop_row)
+    group.add(value_row)
+
+    def getter() -> str:
+        prop = prop_row.get_text().strip()
+        value = value_row.get_text().strip()
+        if not prop or any(char.isspace() for char in prop) or not value:
+            return ""
+        return f"{prop} {value}"
+
+    return group, getter
+
+
 def _build_arg_widget(arg_type: str, current_value: str):
     """Build argument widget for a dispatcher. Returns (widget, getter_callable)."""
     if arg_type == "none":
         return None, lambda: ""
+
+    if arg_type == "window_prop":
+        return _build_window_prop_arg(current_value)
 
     if arg_type == "command":
         row = Adw.EntryRow(title="Command")
@@ -995,6 +1019,9 @@ class BindEditDialog(Adw.Dialog):
     def _on_apply(self, _btn):
         bind = self.get_bind()
         if not bind.key or not bind.dispatcher:
+            return
+        if bind.dispatcher == "setprop" and len(bind.arg.split(maxsplit=1)) != 2:
+            self._window.show_toast("Enter both a property and a value")
             return
         if self._conflict_finder:
             conflicts = self._conflict_finder(bind)
